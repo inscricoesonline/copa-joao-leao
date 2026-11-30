@@ -158,13 +158,17 @@ $('#form').addEventListener('submit', async ev => {
   try {
     const resp = await fetch(`${FUNCOES}/criar-pedido`, { method: 'POST', headers: cabecalhos, body: JSON.stringify({ responsavel: r, atletas, termo: 'v1' }) });
     const d = await resp.json().catch(() => ({ erros: ['Erro de conexão. Tente novamente.'] }));
-    if (!resp.ok) throw d.erros ?? ['Erro ao gerar o PIX.'];
+    if (!resp.ok) throw { lista: d.erros ?? ['Erro ao gerar o PIX.'], retomar: d.retomar };
     history.replaceState(null, '', `?pedido=${d.pedidoId}`);
     mostrarPix({ status: 'pendente', valor: d.valor, pixPayload: d.pixPayload, pixQrBase64: d.pixQrBase64, expiraEm: d.expiraEm });
     acompanhar(d.pedidoId);
   } catch (e) {
-    const lista = Array.isArray(e) ? e : ['Erro de conexão. Verifique a internet e tente novamente.'];
-    box.innerHTML = lista.map(x => `<div>• ${esc(x)}</div>`).join(''); box.classList.remove('oculto');
+    const lista = Array.isArray(e?.lista) ? e.lista : ['Erro de conexão. Verifique a internet e tente novamente.'];
+    // PIX já gerado (ex.: a internet caiu na hora): botão para voltar ao mesmo PIX, sem gerar outro.
+    const retomar = (Array.isArray(e?.retomar) ? e.retomar : []).filter(id => /^[0-9a-f-]{36}$/i.test(id));
+    box.innerHTML = lista.map(x => `<div>• ${esc(x)}</div>`).join('') +
+      retomar.map(id => `<div style="margin-top:12px"><a class="btn ouro" href="?pedido=${id}"><span>Pagar o PIX que já foi gerado</span></a></div>`).join('');
+    box.classList.remove('oculto');
   } finally {
     btn.disabled = false; btn.firstElementChild.textContent = 'Gerar PIX';
   }
