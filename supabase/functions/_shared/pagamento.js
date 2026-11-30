@@ -19,3 +19,16 @@ export function separarDuplicadas(inscricoes, dupsJaConfirmados) {
   for (const i of inscricoes) (dupsJaConfirmados.has(i.dup_chave) ? duplicadas : confirmar).push(i.id);
   return { confirmar, duplicadas };
 }
+
+// Painel vai confirmar/cancelar as inscrições `ids`: quais PIX apagar no Asaas?
+// Só o do pedido ainda pendente que, tiradas essas inscrições, não tem mais ninguém esperando pagamento.
+export function pedidosParaCancelar(pedidos, ids) {
+  const sel = new Set(ids), cancelar = [], mantidos = [];
+  for (const p of pedidos) {
+    if (p.status !== 'pendente' || !p.asaas_payment_id) continue;
+    const pend = (p.inscricoes ?? []).filter(i => i.status === 'pendente');
+    if (!pend.some(i => sel.has(i.id))) continue;
+    (pend.every(i => sel.has(i.id)) ? cancelar : mantidos).push(p);
+  }
+  return { cancelar, mantidos };
+}

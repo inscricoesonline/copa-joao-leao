@@ -15,6 +15,19 @@ let user = null, D = { insc: [], acads: [], fase: '', cats: [], lutas: [] };
 
 const erro = e => alert('Não foi possível: ' + (e?.message ?? e));
 const chk = ({ error, data }) => { if (error) throw error; return data; };
+// PIX pago em dobro (já resolvido à mão) ou pago fora do prazo: o valor vai para devolução.
+const aDevolver = i => i.status === 'pago_fora_prazo' || !!i.devolver;
+
+// Antes de confirmar à mão ou cancelar quem espera PIX, apaga o PIX no Asaas (lição do Portal Lótus).
+// Se não der (Asaas fora do ar ou PIX já pago), a ação para aqui e nada muda.
+async function cancelarPix(ids) {
+  const { data, error } = await supa.functions.invoke('cancelar-pix', { body: { inscricoes: ids } });
+  if (error) {
+    const corpo = await error.context?.json?.().catch(() => null);
+    throw new Error(corpo?.erro ?? 'Não consegui cancelar o PIX no Asaas agora. Nada foi alterado; tente de novo.');
+  }
+  if (data?.mantidos) alert('Atenção: o PIX deste pedido continua valendo para os outros atletas dele. Se a família pagar o valor cheio, o sistema mostra o que devolver.');
+}
 
 // ---------- login ----------
 $('#login').addEventListener('submit', async ev => {
@@ -86,7 +99,7 @@ function desenharInsc() {
     if (i.status !== 'cancelada') acoes.push(`<button class="mini" data-edit="${i.id}">Editar</button>`, `<button class="mini" data-canc="${i.id}">Cancelar</button>`);
     return `<tr><td><b>${esc(a?.nome)}</b><br><small class="muted">${esc(a?.academias?.nome)} · ${esc(a?.nascimento?.split('-').reverse().join('/'))}</small></td>
       <td style="white-space:normal;min-width:220px">${esc(rotuloCategoria(i.categoria))}</td>
-      <td><span class="selo ${i.status}">${esc(st)}</span>${i.status === 'confirmada' ? ` <span class="selo ${i.forma}">${esc(i.forma)}</span>` : ''}${i.justificativa ? `<br><small class="muted">${esc(i.justificativa)}</small>` : ''}${i.cancel_motivo ? `<br><small class="muted">${esc(i.cancel_motivo)}</small>` : ''}</td>
+      <td><span class="selo ${i.status}">${esc(st)}</span>${i.status === 'confirmada' ? ` <span class="selo ${i.forma}">${esc(i.forma)}</span>` : ''}${i.justificativa ? `<br><small class="muted">${esc(i.justificativa)}</small>` : ''}${i.cancel_motivo ? `<br><small class="muted">${esc(i.cancel_motivo)}</small>` : ''}${i.devolver ? `<br><span class="selo pago_fora_prazo">${esc(i.devolver)}</span>` : ''}</td>
       <td>${r ? `${esc(r.nome)}<br><small class="muted">${esc(r.whatsapp)}</small>` : '<small class="muted">cadastro manual</small>'}</td>
       <td class="acoes">${acoes.join('')}</td></tr>`;
   }).join('');
@@ -118,6 +131,7 @@ function dlgConfirmar(ids) {
   async f => {
     const forma = f.forma.value, just = f.just.value.trim();
     if (forma === 'abonado' && !just) throw new Error('Informe o motivo do abono.');
+    if (ids.some(id => D.insc.find(i => i.id === id)?.status === 'pendente')) await cancelarPix(ids);
     chk(await supa.rpc('confirmar_manual', { p_inscricoes: ids, p_forma: forma, p_justificativa: just || null }));
   });
 }
@@ -126,6 +140,7 @@ async function cancelar(i) {
   const motivo = prompt(`Cancelar a inscrição de ${i.atletas?.nome}?\nInforme o motivo (ex.: desistiu — devolvido por fora):`);
   if (!motivo) return;
   try {
+    if (i.status === 'pendente') await cancelarPix([i.id]);
     chk(await supa.from('inscricoes').update({ status: 'cancelada', cancel_motivo: motivo }).eq('id', i.id));
     await tirarDaChave(i);
     await carregar();
@@ -255,9 +270,9 @@ function desenharResumo() {
   $('#kpis').innerHTML = k('Atletas confirmados', atletas) + k('Inscrições confirmadas', conf.length) + k('Recebido por PIX', brl(soma('pix'))) +
     k('Recebido em dinheiro', brl(soma('dinheiro'))) + k('Abonados', conf.filter(i => i.forma === 'abonado').length) +
     k('Aguardando pagamento', D.insc.filter(i => i.status === 'pendente' && !i._expirado).length);
-  const dev = D.insc.filter(i => i.status === 'pago_fora_prazo');
+  const dev = D.insc.filter(aDevolver);
   $('#tDev').innerHTML = '<tr><th>Atleta</th><th>Responsável</th><th>WhatsApp</th><th>Valor</th><th>Motivo</th></tr>' +
-    (dev.length ? dev.map(i => `<tr><td>${esc(i.atletas?.nome)}</td><td>${esc(i.pedidos?.responsaveis?.nome)}</td><td>${esc(i.pedidos?.responsaveis?.whatsapp)}</td><td>${brl(i.valor)}</td><td>${esc(i.cancel_motivo ?? 'pago após publicação da chave')}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Nenhuma.</td></tr>');
+    (dev.length ? dev.map(i => `<tr><td>${esc(i.atletas?.nome)}</td><td>${esc(i.pedidos?.responsaveis?.nome)}</td><td>${esc(i.pedidos?.responsaveis?.whatsapp)}</td><td>${brl(i.valor)}</td><td>${esc(i.devolver ?? i.cancel_motivo ?? 'pago após publicação da chave')}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Nenhuma.</td></tr>');
 }
 
 // ---------- academias ----------
@@ -413,7 +428,7 @@ function desenharControle() {
   const conf = D.insc.filter(i => i.status === 'confirmada');
   const dinheiro = conf.filter(i => i.forma === 'dinheiro').reduce((s, i) => s + Number(i.valor), 0);
   const abonados = conf.filter(i => i.forma === 'abonado').length;
-  const devolver = D.insc.filter(i => i.status === 'pago_fora_prazo').reduce((s, i) => s + Number(i.valor), 0);
+  const devolver = D.insc.filter(aDevolver).reduce((s, i) => s + Number(i.valor), 0);
   const despTotal = D.despesas.reduce((s, d) => s + Number(d.valor), 0);
   const despPagas = D.despesas.filter(d => d.pago).reduce((s, d) => s + Number(d.valor), 0);
   const saldo = liquido + dinheiro - despTotal - devolver;
