@@ -160,7 +160,7 @@ $('#form').addEventListener('submit', async ev => {
     const d = await resp.json().catch(() => ({ erros: ['Erro de conexão. Tente novamente.'] }));
     if (!resp.ok) throw { lista: d.erros ?? ['Erro ao gerar o PIX.'], retomar: d.retomar };
     history.replaceState(null, '', `?pedido=${d.pedidoId}`);
-    mostrarPix({ status: 'pendente', valor: d.valor, pixPayload: d.pixPayload, pixQrBase64: d.pixQrBase64, expiraEm: d.expiraEm });
+    mostrarPix({ status: 'pendente', resumoHtml: $('#resumo').innerHTML, valor: d.valor, pixPayload: d.pixPayload, pixQrBase64: d.pixQrBase64, expiraEm: d.expiraEm });
     acompanhar(d.pedidoId);
   } catch (e) {
     const lista = Array.isArray(e?.lista) ? e.lista : ['Erro de conexão. Verifique a internet e tente novamente.'];
@@ -176,6 +176,11 @@ $('#form').addEventListener('submit', async ev => {
 
 // ---------- PIX e status ----------
 function mostrarPix(d) {
+  // nome do(s) atleta(s) para quem paga não ficar em dúvida de qual inscrição é
+  $('#pixAtletas').innerHTML = d.inscricoes?.length
+    ? d.inscricoes.map(i => `<li><b>${esc(i.nome)}</b> — ${esc(i.categoria)}</li>`).join('')
+    : (d.resumoHtml ?? '');
+  $('#pixAtletas').previousElementSibling.classList.toggle('oculto', !$('#pixAtletas').innerHTML);
   $('#pixValor').textContent = brl(d.valor);
   $('#pixQr').src = `data:image/png;base64,${d.pixQrBase64}`;
   $('#pixCodigo').textContent = d.pixPayload;
