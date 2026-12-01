@@ -1,13 +1,13 @@
 import { supa, $, $$, esc } from './supa.js';
 import { chaveHtml, podioHtml, formatoDe, hashTexto, CSS_CHAVE } from './chave-render.js';
-import { DIVISOES_IDADE, NOME_FAIXA } from '../../supabase/functions/_shared/tabelas.js';
+import { DIVISOES_CHAVE, NOME_FAIXA } from '../../supabase/functions/_shared/tabelas.js';
 import { parseChave, rotuloCategoria, normalizarNome } from '../../supabase/functions/_shared/categorias.js';
 import { gerarChave } from '../../supabase/functions/_shared/chaveamento.js';
 import { podio, pontosEquipe } from '../../supabase/functions/_shared/resultados.js';
 import { ordemCategoria } from '../../supabase/functions/_shared/agenda.js';
 
 $('#cssChave').textContent = CSS_CHAVE;
-$('#fDiv').innerHTML += DIVISOES_IDADE.map(d => `<option value="${d.id}">${d.nome}</option>`).join('');
+$('#fDiv').innerHTML += DIVISOES_CHAVE.map(d => `<option value="${d.id}">${d.nome}</option>`).join('');
 $('#fFaixa').innerHTML += Object.entries(NOME_FAIXA).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 
 let dados = null;     // { fase, cats: [{chave, rotulo, chave: {formato,lutas}, unicoId, podio}], pessoas }

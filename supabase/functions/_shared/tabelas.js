@@ -32,10 +32,24 @@ export const DIVISOES_IDADE = [
   { id: 'master-7', nome: 'Master 7', min: 61, max: 99 },
 ];
 
+// Regra da III Copa (combinada com o professor, como nos campeonatos de Manaus), só para kids (4–15):
+// duas idades por chave, em pares de baixo para cima (4-5, 6-7, ... 14-15), mesmo sexo e mesmo peso;
+// faixa branca luta só com branca; cinza, amarela, laranja e verde lutam juntas ("colorida").
+// A faixa permitida continua conferida pela idade exata de cada criança (FAIXAS_POR_DIVISAO).
+export const PARES_KIDS = [4, 6, 8, 10, 12, 14].map(a => ({ id: `kids-${a}-${a + 1}`, nome: `${a} e ${a + 1} anos`, min: a, max: a + 1 }));
+export const parKids = divisaoId => {
+  const d = DIVISOES_IDADE.find(x => x.id === divisaoId);
+  return d && d.min <= 15 ? PARES_KIDS.find(p => d.min >= p.min && d.min <= p.max).id : null;
+};
+export const ehParKids = divisaoId => PARES_KIDS.some(p => p.id === divisaoId);
+// Divisões que aparecem nas chaves: pares kids + 16 anos em diante.
+export const DIVISOES_CHAVE = [...PARES_KIDS, ...DIVISOES_IDADE.filter(d => d.min >= 16)];
+
 export const FAIXAS = ['branca', 'cinza', 'amarela', 'laranja', 'verde', 'azul', 'roxa', 'marrom', 'preta'];
 export const NOME_FAIXA = {
   branca: 'Branca', cinza: 'Cinza', amarela: 'Amarela', laranja: 'Laranja', verde: 'Verde',
   azul: 'Azul', roxa: 'Roxa', marrom: 'Marrom', preta: 'Preta',
+  colorida: 'Colorida (cinza a verde)',
 };
 
 // Kids: cinza 4–15, amarela 7–15, laranja 10–15, verde 13–15 (cada cor inclui as variações branca/preta).
@@ -73,10 +87,12 @@ const KIDS_LBS = [
   [66.6, 71.0, 75.6, 80.0, 87.0, 93.6, 100.0, 106.6, 125.0, 133.6, 143.6, 152.6],
   [73.0, 77.6, 82.6, 87.0, 93.6, 100.0, 106.6, 114.0, 133.6, 143.6, 152.6, 161.0],
 ];
-const KIDS = Object.fromEntries(DIVISOES_IDADE.filter(d => d.min <= 15).map(d => {
-  const col = d.min - 4;
-  return [d.id, tabela([...KIDS_LBS.map(linha => kg(linha[col])), null])];
-}));
+// Cada par de idades usa uma tabela só: a da idade MAIS VELHA do par (8 e 9 anos → coluna dos 9).
+const tabelaKids = idade => tabela([...KIDS_LBS.map(linha => kg(linha[idade - 4])), null]);
+const KIDS = Object.fromEntries([
+  ...DIVISOES_IDADE.filter(d => d.min <= 15).map(d => [d.id, tabelaKids(PARES_KIDS.find(p => d.min >= p.min && d.min <= p.max).max)]),
+  ...PARES_KIDS.map(p => [p.id, tabelaKids(p.max)]),
+]);
 
 const GI = {
   M: {
@@ -120,6 +136,8 @@ export function grupoPeso(divisaoId, sexo) {
 
 // Minutos por luta (IBJJF Rule Book, Art. 1).
 export function TEMPO_LUTA_MIN(divisaoId, faixa) {
+  // par kids: tempo da idade mais nova do par (a mais protegida)
+  if (ehParKids(divisaoId)) return TEMPO_LUTA_MIN(DIVISOES_IDADE.find(d => d.min === PARES_KIDS.find(p => p.id === divisaoId).min).id, faixa);
   if (divisaoId.startsWith('pre-mirim')) return 2;
   if (divisaoId.startsWith('mirim')) return 3;
   if (divisaoId.startsWith('infantil') || divisaoId.startsWith('infanto')) return 4;

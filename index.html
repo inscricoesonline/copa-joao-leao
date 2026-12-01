@@ -65,6 +65,7 @@
     <dt>Federação</dt><dd>Regras da IBJJF/CBJJ, do kids ao master, masculino e feminino.</dd>
     <dt>Pesagem</dt><dd>Na hora, antes da primeira luta. No Gi, pesagem com kimono. Passou do peso, está desclassificado.</dd>
     <dt>Idade</dt><dd>Vale o ano de nascimento: a idade que o atleta completa em 2026.</dd>
+    <dt>Crianças</dt><dd>De 4 a 15 anos, duas idades lutam na mesma categoria (4 e 5, 6 e 7, 8 e 9, 10 e 11, 12 e 13, 14 e 15 anos), sempre com o mesmo sexo e o mesmo peso. Faixa branca luta só com faixa branca; cinza, amarela, laranja e verde lutam juntas.</dd>
     <dt>Chaves</dt><dd>Montadas automaticamente. Atletas da mesma academia ficam em lados opostos sempre que possível.</dd>
     <dt>Pódio</dt><dd>Ouro, prata e dois bronzes. Equipe campeã por pontos: ouro 9, prata 3, bronze 1.</dd>
   </dl>
@@ -115,7 +116,7 @@
 </div></aside>
 
 <script type="module">
-import { DIVISOES_IDADE, NOME_FAIXA, FAIXAS_POR_DIVISAO, TEMPO_LUTA_MIN } from './supabase/functions/_shared/tabelas.js';
+import { DIVISOES_CHAVE, NOME_FAIXA, FAIXAS_POR_DIVISAO, TEMPO_LUTA_MIN, ehParKids } from './supabase/functions/_shared/tabelas.js';
 import { pesosDisponiveis } from './supabase/functions/_shared/categorias.js';
 import { EVENTO } from './assets/js/config.js';
 
@@ -125,7 +126,7 @@ const abas = (el, ops, chave) => {
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; st[chave] = b.dataset.v; desenhar(); };
 };
 const selDiv = document.getElementById('selDiv');
-selDiv.innerHTML = DIVISOES_IDADE.map(d => `<option value="${d.id}">${d.nome} (${d.max === 99 ? d.min + '+' : d.min === d.max ? d.min : d.min + '–' + d.max} anos)</option>`).join('');
+selDiv.innerHTML = DIVISOES_CHAVE.map(d => `<option value="${d.id}">${ehParKids(d.id) ? d.nome : `${d.nome} (${d.max === 99 ? d.min + '+' : d.min === d.max ? d.min : d.min + '–' + d.max} anos)`}</option>`).join('');
 selDiv.value = st.div;
 selDiv.onchange = () => { st.div = selDiv.value; desenhar(); };
 const kg = n => String(n).replace('.', ',') + ' kg';
@@ -138,8 +139,8 @@ function desenhar() {
 }
 desenhar();
 document.getElementById('tabTempos').innerHTML = '<tr><th>Divisão</th><th>Faixas</th><th>Tempo</th></tr>' +
-  DIVISOES_IDADE.map(d => {
-    const fx = FAIXAS_POR_DIVISAO[d.id];
+  DIVISOES_CHAVE.map(d => {
+    const fx = ehParKids(d.id) ? ['branca', 'colorida'] : FAIXAS_POR_DIVISAO[d.id];
     const tempos = [...new Set(fx.map(f => TEMPO_LUTA_MIN(d.id, f)))];
     const txt = tempos.length === 1 ? `${tempos[0]} min` : fx.map(f => `${NOME_FAIXA[f]} ${TEMPO_LUTA_MIN(d.id, f)}`).join(' · ') + ' min';
     return `<tr><td>${d.nome}</td><td>${fx.map(f => NOME_FAIXA[f]).join(', ')}</td><td>${txt}</td></tr>`;

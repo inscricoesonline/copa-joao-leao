@@ -82,7 +82,7 @@ function atualizarAtleta(el) {
   const sexo = val(el, 'sexo').value;
   const div = nasc ? divisaoIdade(nasc) : null;
   const info = el.querySelector('[data-div]');
-  info.textContent = nasc && !div ? 'Idade fora das categorias (mínimo 4 anos em 2026).' : div ? `Categoria de idade: ${rotuloCategoria(`gi|absoluto|${sexo || 'M'}|${div}|branca`).split(' · ')[2]}` : '';
+  info.textContent = nasc && !div ? 'Idade fora das categorias (mínimo 4 anos em 2026).' : div ? `Categoria de idade: ${rotuloCategoria(chaveCategoria({ modalidade: 'gi', tipo: 'absoluto', sexo: sexo || 'M', divisaoId: div, faixa: 'branca' })).split(' · ')[2]}` : '';
   // faixas
   const fSel = val(el, 'faixa');
   const fAtual = fSel.value;

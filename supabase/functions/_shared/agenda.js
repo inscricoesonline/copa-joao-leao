@@ -1,9 +1,11 @@
 // Ordem do dia e distribuição das categorias entre os tatames.
 import { parseChave } from './categorias.js';
-import { DIVISOES_IDADE } from './tabelas.js';
+import { DIVISOES_IDADE, DIVISOES_CHAVE } from './tabelas.js';
 
-const idxDiv = Object.fromEntries(DIVISOES_IDADE.map((d, i) => [d.id, i]));
-const grupoEtario = div => (DIVISOES_IDADE.find(d => d.id === div)?.min ?? 0) <= 15 ? 0 : 1; // kids | 16+
+// ordena por idade mínima (pares kids e divisões antigas convivem)
+const todas = [...DIVISOES_CHAVE, ...DIVISOES_IDADE.filter(d => d.min <= 15)].sort((a, b) => a.min - b.min || b.max - a.max);
+const idxDiv = Object.fromEntries(todas.map((d, i) => [d.id, i]));
+const grupoEtario = div => (todas.find(d => d.id === div)?.min ?? 0) <= 15 ? 0 : 1; // kids | 16+
 
 // Ordem: kids Gi → 16+ Gi (pesos, depois absolutos) → kids No-Gi → 16+ No-Gi (pesos, depois absolutos).
 // Dentro: divisão de idade crescente (kids → juvenil → adulto → master).

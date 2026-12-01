@@ -1,4 +1,4 @@
-import { DIVISOES_IDADE, FAIXAS_POR_DIVISAO, PESOS, grupoPeso, NOME_FAIXA, IDADE_MIN_PRETA } from './tabelas.js';
+import { DIVISOES_IDADE, DIVISOES_CHAVE, FAIXAS_POR_DIVISAO, PESOS, grupoPeso, NOME_FAIXA, IDADE_MIN_PRETA, parKids, ehParKids } from './tabelas.js';
 
 export const ANO_EVENTO = 2026;
 export const PRECO_ITEM = 20;
@@ -16,8 +16,13 @@ export const faixasPermitidas = divisaoId => FAIXAS_POR_DIVISAO[divisaoId] ?? []
 export const pesosDisponiveis = (modalidade, sexo, divisaoId) => PESOS[modalidade]?.[sexo]?.[grupoPeso(divisaoId, sexo)] ?? [];
 export const podeAbsoluto = divisaoId => (DIVISOES_IDADE.find(d => d.id === divisaoId)?.min ?? 0) >= 16;
 
+// Kids: a chave usa o par de idades e junta as faixas coloridas (ver PARES_KIDS em tabelas.js).
+// Aceita tanto a divisão de idade do atleta quanto um par já pronto (idempotente).
 export function chaveCategoria({ modalidade, tipo, sexo, divisaoId, faixa, pesoId }) {
-  const base = [modalidade, tipo, sexo, divisaoId, faixa];
+  const kids = ehParKids(divisaoId) || parKids(divisaoId);
+  const div = kids ? (ehParKids(divisaoId) ? divisaoId : parKids(divisaoId)) : divisaoId;
+  const fx = kids && faixa !== 'branca' ? 'colorida' : faixa;
+  const base = [modalidade, tipo, sexo, div, fx];
   return (tipo === 'peso' ? [...base, pesoId] : base).join('|');
 }
 
@@ -30,7 +35,7 @@ const fmtKg = n => String(n).replace('.', ',');
 
 export function rotuloCategoria(chave) {
   const c = parseChave(chave);
-  const div = DIVISOES_IDADE.find(d => d.id === c.divisaoId)?.nome ?? c.divisaoId;
+  const div = DIVISOES_CHAVE.find(d => d.id === c.divisaoId)?.nome ?? DIVISOES_IDADE.find(d => d.id === c.divisaoId)?.nome ?? c.divisaoId;
   const partes = [MODALIDADES[c.modalidade], SEXOS[c.sexo], div, NOME_FAIXA[c.faixa]];
   if (c.tipo === 'absoluto') return [...partes, 'Absoluto'].join(' · ');
   const tabela = pesosDisponiveis(c.modalidade, c.sexo, c.divisaoId);
