@@ -2,7 +2,7 @@
 // Horário = início às 9h, cada luta dura o tempo da categoria + 3 min (premiação), com descanso de uma luta
 // para quem volta a lutar (mesma conta do painel: agenda.cronograma). Sem idade/data de nascimento (termo).
 if (top !== self) { document.documentElement.style.display = 'none'; top.location = self.location; }
-import { supa, $, $$, esc } from './supa.js';
+import { supa, $, $$, esc } from './supa.js?v=2';
 import { parseChave, rotuloCategoria, normalizarNome } from '../../supabase/functions/_shared/categorias.js';
 import { TEMPO_LUTA_MIN } from '../../supabase/functions/_shared/tabelas.js';
 import { cronograma, hhmm } from '../../supabase/functions/_shared/agenda.js?v=2';

@@ -43,14 +43,15 @@
     <button class="btn"><span>Entrar</span></button>
   </form>
   <div id="app" class="oculto">
-    <div id="treino" class="treino oculto"><b>MODO TREINO</b> Pode olhar tudo e tocar nos botões para conhecer a tela: nada é gravado. O registro de resultados libera no dia do evento (06/12), quando a organização iniciar o campeonato.</div>
+    <div id="treino" class="treino oculto"><b>SÓ VISUALIZAÇÃO</b> Pode olhar tudo e tocar nos botões para conhecer a tela: nada é gravado. O registro de resultados libera no dia do evento (06/12), quando a organização iniciar o campeonato. Para treinar gravando, use o link de treino que a organização enviou.</div>
     <div class="abas oculto" id="escolheTat"><button data-t="1" aria-pressed="true">Tatame 1</button><button data-t="2" aria-pressed="false">Tatame 2</button></div>
     <div id="atual"></div>
     <button class="btn fantasma pequeno" id="desfazer" type="button"><span>↶ Desfazer último resultado</span></button>
+    <button class="btn fantasma pequeno oculto" id="zerar" type="button" style="margin-left:6px"><span>🧪 Zerar treino</span></button>
     <h3 style="margin-top:22px;color:var(--dourado)">Próximas lutas</h3>
     <ol class="proximas" id="proximas"></ol>
   </div>
 </main>
-<script type="module" src="assets/js/mesario.js?v=7"></script>
+<script type="module" src="assets/js/mesario.js?v=8"></script>
 </body>
 </html>

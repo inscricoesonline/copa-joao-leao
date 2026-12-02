@@ -1,6 +1,6 @@
 // Não deixa a página ser aberta dentro de outro site (proteção contra clique disfarçado).
 if (top !== self) { document.documentElement.style.display = 'none'; top.location = self.location; }
-import { supa, $, $$, esc } from './supa.js';
+import { supa, $, $$, esc, TREINO } from './supa.js?v=2';
 import { TEMPO_LUTA_MIN } from '../../supabase/functions/_shared/tabelas.js';
 import { parseChave } from '../../supabase/functions/_shared/categorias.js';
 import { METODOS } from '../../supabase/functions/_shared/resultados.js';
@@ -23,9 +23,10 @@ async function iniciar() {
   admin = p.papel === 'admin';
   tatame = p.tatame ?? 1;
   $('#escolheTat').classList.toggle('oculto', !admin);
+  $('#zerar').classList.toggle('oculto', !(admin && TREINO));
   $('#login').classList.add('oculto'); $('#app').classList.remove('oculto'); $('#sair').classList.remove('oculto');
   await carregar();
-  supa.channel('mesa').on('postgres_changes', { event: '*', schema: 'public', table: 'lutas' }, () => carregar()).subscribe();
+  supa.channel('mesa').on('postgres_changes', { event: '*', schema: TREINO ? 'treino' : 'public', table: 'lutas' }, () => carregar()).subscribe();
   setInterval(carregar, 20000);
 }
 $('#escolheTat').onclick = e => {
@@ -106,6 +107,14 @@ $('#atual').addEventListener('click', async e => {
     await carregar();
   }
 });
+
+$('#zerar').onclick = async () => {
+  if (!confirm('Zerar o treino? Todos os resultados de teste somem e a fila volta para a chave oficial.')) return;
+  const { error } = await supa.rpc('reiniciar');
+  if (error) return alert(error.message);
+  ultimo = null; escolha = { venc: null, metodo: null };
+  await carregar();
+};
 
 $('#desfazer').onclick = async () => {
   const feitas = lutas.filter(l => l.tatame === tatame && l.vencedor && l.metodo !== 'bye').sort((a, b) => new Date(b.resultado_em) - new Date(a.resultado_em));

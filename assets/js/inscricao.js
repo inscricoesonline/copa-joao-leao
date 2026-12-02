@@ -1,4 +1,4 @@
-import { supa, $, $$, esc, brl } from './supa.js';
+import { supa, $, $$, esc, brl } from './supa.js?v=2';
 import { FUNCOES, SUPABASE_ANON_KEY, FECHAMENTO } from './config.js?v=3';
 import { NOME_FAIXA } from '../../supabase/functions/_shared/tabelas.js';
 import { cpfValido, dataValida } from '../../supabase/functions/_shared/validacao.js';

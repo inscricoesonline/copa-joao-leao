@@ -1,7 +1,7 @@
 // Página pública de confrontos: categorias com 2+ atletas confirmados, no estilo "Fulano VS Sicrano".
 // Usa só a lista pública (nome, academia, categoria): data de nascimento não é divulgada (termo de inscrição).
 if (top !== self) { document.documentElement.style.display = 'none'; top.location = self.location; }
-import { supa, $, $$, esc } from './supa.js';
+import { supa, $, $$, esc } from './supa.js?v=2';
 import { parseChave, rotuloCategoria } from '../../supabase/functions/_shared/categorias.js';
 import { TEMPO_LUTA_MIN } from '../../supabase/functions/_shared/tabelas.js';
 import { ordemCategoria } from '../../supabase/functions/_shared/agenda.js?v=2';

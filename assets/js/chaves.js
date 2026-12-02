@@ -1,4 +1,4 @@
-import { supa, $, $$, esc } from './supa.js';
+import { supa, $, $$, esc } from './supa.js?v=2';
 import { chaveHtml, podioHtml, formatoDe, hashTexto, CSS_CHAVE } from './chave-render.js';
 import { DIVISOES_CHAVE, NOME_FAIXA } from '../../supabase/functions/_shared/tabelas.js';
 import { parseChave, rotuloCategoria, normalizarNome } from '../../supabase/functions/_shared/categorias.js';
