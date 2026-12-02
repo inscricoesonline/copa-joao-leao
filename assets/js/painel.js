@@ -69,7 +69,7 @@ async function carregar() {
   // pedido pendente vencido = expirado
   for (const i of D.insc) if (i.status === 'pendente' && i.pedidos?.status === 'pendente' && new Date(i.pedidos.expira_em) < new Date()) i._expirado = true;
   $('#faseAtual').innerHTML = `Fase atual: <span class="selo previa">${esc(FASES[D.fase] ?? D.fase)}</span>`;
-  desenharInsc(); desenharResumo(); desenharAcad(); desenharCats(); desenharAjustes(); desenharControle();
+  desenharInsc(); desenharResumo(); desenharAcad(); desenharCats(); desenharLutas(); desenharAjustes(); desenharControle();
 }
 
 // ---------- abas ----------
@@ -313,6 +313,29 @@ $('#tCats').onchange = async e => {
   if (!confirm(`Mover ${ins[0].atletas?.nome} para "${rotuloCategoria(s.value)}"?`)) { s.value = ''; return; }
   try { chk(await supa.from('inscricoes').update({ categoria: s.value }).in('id', ins.map(i => i.id))); await carregar(); } catch (e) { erro(e); }
 };
+
+// ---------- lutas (só categorias com 2 atletas ou mais) ----------
+function desenharLutas() {
+  const m = confirmadasPorCat();
+  const chaves = Object.keys(m).filter(k => m[k].length >= 2).sort((a, b) => ordemCategoria(a) - ordemCategoria(b));
+  let atletas = 0, lutas = 0, minutos = 0;
+  const blocos = { gi: [], nogi: [] };
+  for (const k of chaves) {
+    const c = parseChave(k), lista = m[k], n = numeroDeLutas(lista.length), t = TEMPO_LUTA_MIN(c.divisaoId, c.faixa);
+    atletas += lista.length; lutas += n; minutos += n * (t + 2);
+    const pessoas = [...lista].sort((x, y) => (x.atletas?.nome ?? '').localeCompare(y.atletas?.nome ?? '')).map(i => {
+      const a = i.atletas, idade = a?.nascimento ? 2026 - Number(a.nascimento.slice(0, 4)) : '';
+      return `<li><b>${esc(a?.nome)}</b> <small class="muted">· ${idade} anos · ${esc(a?.academias?.nome)}</small></li>`;
+    }).join('');
+    blocos[c.modalidade].push(`<div class="card"><h3>${esc(rotuloCategoria(k).replace(/^(Gi|No-Gi) · /, ''))}</h3>
+      <p class="muted" style="margin:.2em 0 .5em">${lista.length} atletas · ${n} luta${n > 1 ? 's' : ''} · ${t} min cada</p><ul style="margin:0;padding-left:18px">${pessoas}</ul></div>`);
+  }
+  $('#kLutas').innerHTML = kpi('Categorias com luta', chaves.length) + kpi('Atletas com luta', atletas) + kpi('Lutas no total', lutas)
+    + kpi('Tempo estimado', `${Math.floor(minutos / 60)}h${String(minutos % 60).padStart(2, '0')}`, 'somando os 2 tatames, com 2 min entre lutas');
+  $('#lLutas').innerHTML = chaves.length ? [['gi', 'Gi'], ['nogi', 'No-Gi']].filter(([k]) => blocos[k].length)
+    .map(([k, nome]) => `<h3 class="sub3">${nome}</h3><div class="grid">${blocos[k].join('')}</div>`).join('')
+    : '<p class="muted">Nenhuma categoria com 2 atletas ainda.</p>';
+}
 
 // ---------- chaves e fases ----------
 $('#chaves').addEventListener('click', async e => {
