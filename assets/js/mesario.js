@@ -5,7 +5,7 @@ import { TEMPO_LUTA_MIN } from '../../supabase/functions/_shared/tabelas.js';
 import { parseChave } from '../../supabase/functions/_shared/categorias.js';
 import { METODOS } from '../../supabase/functions/_shared/resultados.js';
 
-let tatame = 1, admin = false, lutas = [], cats = {}, pessoas = {}, escolha = { venc: null, metodo: null }, ultimo = null;
+let tatame = 1, admin = false, fase = null, lutas = [], cats = {}, pessoas = {}, escolha = { venc: null, metodo: null }, ultimo = null;
 
 $('#login').addEventListener('submit', async ev => {
   ev.preventDefault();
@@ -37,11 +37,13 @@ $('#escolheTat').onclick = e => {
 };
 
 async function carregar() {
-  const [l, c, i] = await Promise.all([
+  const [l, c, i, f] = await Promise.all([
     supa.from('v_publico_lutas').select('*'),
     supa.from('v_publico_categorias').select('chave, rotulo'),
     supa.from('v_publico_inscritos').select('inscricao_id, nome, academia'),
+    supa.from('v_publico_config').select('fase').maybeSingle(),
   ]);
+  fase = f.data?.fase ?? null;
   lutas = l.data ?? []; cats = Object.fromEntries((c.data ?? []).map(x => [x.chave, x.rotulo]));
   pessoas = Object.fromEntries((i.data ?? []).map(x => [x.inscricao_id, x]));
   desenhar();
@@ -51,8 +53,14 @@ const fila = () => lutas.filter(l => l.tatame === tatame && !l.vencedor && l.met
 const nome = id => (id && pessoas[id] ? pessoas[id].nome : 'A definir');
 const acad = id => (id && pessoas[id] ? pessoas[id].academia : '');
 
+// Antes do dia do evento: modo treino. Dá para ver a fila e tocar nos botões, mas nada é gravado
+// (o banco também recusa resultado e "chamar depois" fora da fase 'evento').
+const treino = () => fase !== 'evento';
+
 function desenhar() {
   $('#titulo').textContent = `MESÁRIO · TATAME ${tatame}`;
+  $('#treino').classList.toggle('oculto', !treino());
+  $('#desfazer').disabled = treino();
   const f = fila();
   // primeira luta com os dois atletas definidos
   const atual = f.find(l => l.a1 && l.a2);
@@ -69,8 +77,8 @@ function desenhar() {
       <p style="margin:10px 0 0"><b>Como venceu:</b></p>
       <div class="metodos">${Object.entries(METODOS).filter(([k]) => k !== 'bye').map(([k, v]) =>
         `<button type="button" data-met="${k}" aria-pressed="${escolha.metodo === k}">${k === 'peso' ? 'Adversário não bateu o peso' : v}</button>`).join('')}</div>
-      <button class="btn" id="confirmar" type="button" ${escolha.venc && escolha.metodo ? '' : 'disabled'} style="width:100%"><span>Confirmar resultado</span></button>
-      <button class="btn fantasma pequeno" id="adiar" type="button" style="width:100%;margin-top:10px"><span>Chamar depois (atleta no outro tatame)</span></button>
+      <button class="btn" id="confirmar" type="button" ${escolha.venc && escolha.metodo && !treino() ? '' : 'disabled'} style="width:100%"><span>${treino() ? 'Confirmar resultado (libera no dia do evento)' : 'Confirmar resultado'}</span></button>
+      <button class="btn fantasma pequeno" id="adiar" type="button" ${treino() ? 'disabled' : ''} style="width:100%;margin-top:10px"><span>Chamar depois (atleta no outro tatame)</span></button>
       <p class="erro" id="mErro"></p></div>`;
   }
   $('#proximas').innerHTML = f.filter(l => l !== atual).slice(0, 5).map(l =>
