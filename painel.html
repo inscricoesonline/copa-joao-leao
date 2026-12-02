@@ -30,7 +30,7 @@
 <header class="topo"><div class="wrap">
   <img src="assets/img/brutus-branco.png" alt="Brutus" width="68" height="30">
   <strong style="font-family:var(--titulo);font-style:italic">PAINEL</strong>
-  <nav><a href="chaves.html" target="_blank">Ver site</a><a href="mesario.html">Mesário</a><a href="#" id="sair" class="oculto">Sair</a></nav>
+  <nav><a href="confrontos.html" style="background:var(--vermelho);color:#fff">Confrontos</a><a href="chaves.html" target="_blank">Ver site</a><a href="mesario.html">Mesário</a><a href="#" id="sair" class="oculto">Sair</a></nav>
 </div></header>
 
 <main class="wrap" style="padding-bottom:60px">
@@ -50,7 +50,6 @@
       <button data-aba="controle" aria-pressed="false">Controle e custos</button>
       <button data-aba="acad" aria-pressed="false">Academias</button>
       <button data-aba="cats" aria-pressed="false">Categorias</button>
-      <button data-aba="lutas" aria-pressed="false">Lutas</button>
       <button data-aba="chaves" aria-pressed="false">Chaves e fases</button>
     </div>
 
@@ -109,12 +108,6 @@
       <div class="tabela-wrap"><table id="tCats"></table></div>
     </section>
 
-    <section id="lutas" class="aba oculto" style="padding:0">
-      <p class="muted">Só as categorias que têm luta (2 atletas ou mais, inscrições confirmadas). Quem está sozinho não aparece aqui: veja a aba Categorias.</p>
-      <div class="kpis" id="kLutas"></div>
-      <div id="lLutas"></div>
-    </section>
-
     <section id="chaves" class="aba oculto" style="padding:0">
       <div class="grid">
         <div class="card"><h3>1. Fechar inscrições</h3><p>Bloqueia novas inscrições pelo site. Use em 02/12 à noite (o site já bloqueia sozinho após 23:59).</p><button class="mini verm" data-fase="revisao">Fechar inscrições</button> <button class="mini" data-fase="inscricoes">Reabrir</button></div>
@@ -133,6 +126,6 @@
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
-<script type="module" src="assets/js/painel.js?v=8"></script>
+<script type="module" src="assets/js/painel.js?v=9"></script>
 </body>
 </html>

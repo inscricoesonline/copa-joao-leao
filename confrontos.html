@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confrontos · III Copa João Leão</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/img/leao.webp?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tema.css?v=16">
+<style>
+  .cab { padding: 22px 0 6px; }
+  .cab h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); font-style: italic; margin: 0; }
+  .cab h1 .verm { color: var(--vermelho); }
+  .cab p { color: var(--cinza); margin: 4px 0 0; }
+  .resumo-lutas { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 6px; }
+  .resumo-lutas div { background: var(--preto2); border: 1px solid var(--linha); border-radius: 10px; padding: 8px 14px; color: var(--cinza); font-size: .85rem; }
+  .resumo-lutas b { display: block; font-family: var(--titulo); font-size: 1.6rem; color: var(--branco); font-weight: 400; line-height: 1.1; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
+  .barra button { font: 600 .85rem var(--corpo); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--preto2); color: var(--branco); cursor: pointer; }
+  .barra button[aria-pressed="true"] { background: var(--vermelho); border-color: var(--vermelho); }
+  .barra .atual { margin-left: auto; font-size: .8rem; color: var(--cinza); }
+  h2.mod { margin: 26px 0 12px; }
+  .lutas { display: grid; gap: 16px; }
+  .luta { position: relative; background: linear-gradient(90deg, rgba(215,20,26,.22), var(--preto2) 38%, var(--preto2) 62%, rgba(242,181,29,.16)); border: 1px solid var(--linha); border-radius: 14px; overflow: hidden; }
+  .luta .cat { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 9px 16px; background: rgba(0,0,0,.45); border-bottom: 1px solid var(--linha); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--dourado); font-weight: 700; }
+  .luta .cat span:last-child { color: var(--cinza); font-weight: 600; }
+  .ringue { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 18px 16px 20px; }
+  .canto { min-width: 0; display: grid; gap: 4px; }
+  .canto.dir { text-align: right; }
+  .canto .tag { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .canto.esq .tag { color: var(--vermelho); }
+  .canto.dir .tag { color: var(--dourado); }
+  .canto .nome { font-family: var(--titulo); font-size: clamp(1.25rem, 3.6vw, 1.9rem); line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+  .canto .info { color: var(--cinza); font-size: .85rem; }
+  .vs { font-family: var(--titulo); font-style: italic; font-size: clamp(2rem, 6vw, 3.2rem); color: var(--branco); text-shadow: 3px 3px 0 var(--vermelho); padding: 0 4px; }
+  .tres { padding: 16px; display: grid; gap: 10px; }
+  .tres .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .tres .nome { font-family: var(--titulo); font-size: clamp(1.15rem, 3.2vw, 1.6rem); text-transform: uppercase; }
+  .tres .vs { font-size: 1.6rem; text-shadow: 2px 2px 0 var(--vermelho); }
+  .tres .obs { color: var(--cinza); font-size: .85rem; }
+  @media (max-width: 560px) {
+    .ringue { grid-template-columns: 1fr; text-align: center; }
+    .canto.dir { text-align: center; }
+    .vs { justify-self: center; }
+  }
+  .aviso { background: var(--preto2); border: 1px solid var(--linha); border-left: 4px solid var(--dourado); border-radius: 10px; padding: 16px; margin-top: 24px; }
+  .oculto { display: none !important; }
+</style>
+</head>
+<body>
+<header class="topo"><div class="wrap">
+  <img src="assets/img/brutus-branco.png" alt="Brutus" width="68" height="30">
+  <strong style="font-family:var(--titulo);font-style:italic">CONFRONTOS</strong>
+  <nav><a href="painel.html">Voltar ao painel</a></nav>
+</div></header>
+
+<main class="wrap" style="padding-bottom:60px">
+  <div class="cab">
+    <h1>Card de <span class="verm">lutas</span></h1>
+    <p>Só as categorias com 2 atletas ou mais (inscrições confirmadas). Quem está sozinho não aparece aqui.</p>
+  </div>
+  <div id="sem" class="aviso oculto"></div>
+  <div id="app" class="oculto">
+    <div class="resumo-lutas" id="placar"></div>
+    <div class="barra" id="filtro">
+      <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+      <button type="button" data-f="gi" aria-pressed="false">Gi</button>
+      <button type="button" data-f="nogi" aria-pressed="false">No-Gi</button>
+      <span class="atual" id="atual"></span>
+    </div>
+    <div id="lista"></div>
+  </div>
+</main>
+
+<script type="module" src="assets/js/confrontos.js?v=1"></script>
+</body>
+</html>
