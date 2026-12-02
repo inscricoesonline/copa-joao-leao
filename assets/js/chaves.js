@@ -4,7 +4,7 @@ import { DIVISOES_CHAVE, NOME_FAIXA } from '../../supabase/functions/_shared/tab
 import { parseChave, rotuloCategoria, normalizarNome } from '../../supabase/functions/_shared/categorias.js';
 import { gerarChave } from '../../supabase/functions/_shared/chaveamento.js';
 import { podio, pontosEquipe } from '../../supabase/functions/_shared/resultados.js';
-import { ordemCategoria } from '../../supabase/functions/_shared/agenda.js';
+import { ordemCategoria } from '../../supabase/functions/_shared/agenda.js?v=2';
 
 $('#cssChave').textContent = CSS_CHAVE;
 $('#fDiv').innerHTML += DIVISOES_CHAVE.map(d => `<option value="${d.id}">${d.nome}</option>`).join('');
@@ -60,9 +60,9 @@ function desenhar() {
   $('#aviso').innerHTML = previa
     ? `<span class="selo previa">Prévia — pode mudar até 03/12</span> <span class="muted">Aparecem só inscrições pagas. A chave oficial sai em 03/12.</span>`
     : fase === 'evento' ? `<span class="selo vivo">Ao vivo</span> <span class="muted">Atualiza sozinho a cada 10 segundos.</span>`
-    : `<span class="selo">Chave oficial</span>`;
-  // agora/próxima por tatame
-  if (!previa) {
+    : `<span class="selo">Chave oficial</span> <span class="muted">Veja os horários no <a href="cronograma.html">Cronograma</a>.</span>`;
+  // agora/próxima por tatame: só no dia do evento (fase 'evento')
+  if (fase === 'evento') {
     const todas = cats.flatMap(c => c.ch.lutas.map(l => ({ ...l, rotulo: c.rotulo })));
     $('#agora').innerHTML = [1, 2].map(t => {
       const fila = todas.filter(l => l.tatame === t && !l.vencedor && l.metodo !== 'bye').sort((a, b) => a.ordem_tatame - b.ordem_tatame);

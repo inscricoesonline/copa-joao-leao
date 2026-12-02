@@ -3,7 +3,7 @@
 if (top !== self) { document.documentElement.style.display = 'none'; top.location = self.location; }
 import { supa, $, $$, esc } from './supa.js';
 import { parseChave, rotuloCategoria } from '../../supabase/functions/_shared/categorias.js';
-import { ordemCategoria } from '../../supabase/functions/_shared/agenda.js';
+import { ordemCategoria } from '../../supabase/functions/_shared/agenda.js?v=2';
 
 let insc = [], filtro = 'todos';
 

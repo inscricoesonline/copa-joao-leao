@@ -5,7 +5,7 @@ import { chaveHtml, CSS_CHAVE } from './chave-render.js';
 import { NOME_FAIXA, TEMPO_LUTA_MIN } from '../../supabase/functions/_shared/tabelas.js';
 import { divisaoIdade, faixasPermitidas, pesosDisponiveis, podeAbsoluto, chaveCategoria, parseChave, rotuloCategoria, chaveDuplicidade, normalizarNome, PRECO_ITEM } from '../../supabase/functions/_shared/categorias.js';
 import { gerarChave } from '../../supabase/functions/_shared/chaveamento.js';
-import { ordemCategoria, distribuirTatames, filaTatame } from '../../supabase/functions/_shared/agenda.js';
+import { ordemCategoria, distribuirTatames, filaTatame, cronograma } from '../../supabase/functions/_shared/agenda.js?v=2';
 import { medalhasNecessarias, numeroDeLutas, taxaConversao } from '../../supabase/functions/_shared/controle.js';
 
 $('#cssChave').textContent = CSS_CHAVE;
@@ -360,18 +360,30 @@ function montar(chavesCat, { tatameFixo = {}, ordemInicial = { 1: 0, 2: 0 } } = 
     const c = parseChave(k);
     return { k, seed, ch, minutos: TEMPO_LUTA_MIN(c.divisaoId, c.faixa) };
   });
-  const tat = { ...distribuirTatames(geradas.map(g => ({ chave: g.k, numLutas: g.ch.lutas.filter(l => l.metodo !== 'bye').length, minutos: g.minutos }))), ...tatameFixo };
-  const lutasJson = [];
-  for (const t of [1, 2]) {
-    const cats = geradas.filter(g => tat[g.k] === t).sort((a, b) => ordemCategoria(a.k) - ordemCategoria(b.k));
-    const fila = filaTatame(Object.fromEntries(cats.map(g => [g.k, g.ch.lutas])), cats.map(g => g.k));
-    const ordem = Object.fromEntries(fila.map(f => [`${f.chaveCat}#${f.ref}`, f.ordem + ordemInicial[t]]));
-    for (const g of cats) for (const l of g.ch.lutas) lutasJson.push({
-      categoria: g.k, ref: l.ref, rodada: l.rodada, posicao: l.posicao, papel: l.papel, a1: l.a1, a2: l.a2, vencedor: l.vencedor, metodo: l.metodo,
-      prox_venc_ref: l.prox_venc?.ref ?? null, prox_venc_slot: l.prox_venc?.slot ?? null, prox_perd_ref: l.prox_perd?.ref ?? null, prox_perd_slot: l.prox_perd?.slot ?? null,
-      tatame: t, ordem_tatame: ordem[`${g.k}#${l.ref}`] ?? null,
-    });
+  // Ressortear (tatameFixo): a categoria mantém as posições que já tinha na fila; se mudou o formato, vai para o fim.
+  // Publicação completa: cronograma do dia (dos menores para os maiores, descanso de uma luta, 2 tatames).
+  const lutasDe = g => g.ch.lutas.map(l => ({ ...l, categoria: g.k, prox_venc_ref: l.prox_venc?.ref ?? null, prox_perd_ref: l.prox_perd?.ref ?? null }));
+  const pos = {}, tat = { ...tatameFixo };
+  if (Object.keys(tatameFixo).length) {
+    for (const g of geradas) {
+      const t = tat[g.k], antigas = Object.fromEntries(D.lutas.filter(l => l.categoria === g.k).map(l => [l.ref, l.ordem_tatame]));
+      const novas = g.ch.lutas.filter(l => l.metodo !== 'bye');
+      const fila = filaTatame({ [g.k]: g.ch.lutas }, [g.k]);
+      for (const f of fila) pos[`${g.k}#${f.ref}`] = novas.every(l => antigas[l.ref] != null) ? antigas[f.ref] : f.ordem + ordemInicial[t];
+    }
+  } else {
+    const nome = Object.fromEntries(D.insc.map(i => [i.id, normalizarNome(i.atletas?.nome ?? i.id)]));
+    const cr = cronograma(geradas.flatMap(lutasDe), { minutos: k => geradas.find(g => g.k === k).minutos, pessoa: id => nome[id] ?? id });
+    Object.assign(tat, cr.tatameCat);
+    for (const [k, v] of Object.entries(cr.lutas)) pos[k] = v.ordem;
+    for (const g of geradas) tat[g.k] ??= 1; // categoria de 1 atleta (sem luta)
   }
+  const lutasJson = [];
+  for (const g of geradas) for (const l of g.ch.lutas) lutasJson.push({
+    categoria: g.k, ref: l.ref, rodada: l.rodada, posicao: l.posicao, papel: l.papel, a1: l.a1, a2: l.a2, vencedor: l.vencedor, metodo: l.metodo,
+    prox_venc_ref: l.prox_venc?.ref ?? null, prox_venc_slot: l.prox_venc?.slot ?? null, prox_perd_ref: l.prox_perd?.ref ?? null, prox_perd_slot: l.prox_perd?.slot ?? null,
+    tatame: tat[g.k], ordem_tatame: pos[`${g.k}#${l.ref}`] ?? null,
+  });
   const catsJson = geradas.map(g => ({ chave: g.k, rotulo: rotuloCategoria(g.k), tatame: tat[g.k], ordem: ordemCategoria(g.k), seed: g.seed }));
   return { catsJson, lutasJson };
 }
@@ -476,13 +488,13 @@ function desenharControle() {
   const tamanhos = Object.values(porCat);
   const med = medalhasNecessarias(tamanhos);
   let minutos = 0;
-  for (const [k, n] of Object.entries(porCat)) { const c = parseChave(k); minutos += numeroDeLutas(n) * (TEMPO_LUTA_MIN(c.divisaoId, c.faixa) + 2); }
+  for (const [k, n] of Object.entries(porCat)) { const c = parseChave(k); minutos += numeroDeLutas(n) * (TEMPO_LUTA_MIN(c.divisaoId, c.faixa) + 3); }
   const horas = minutos / 2 / 60;
   $('#kEvento').innerHTML = kpi('Atletas', new Set(conf.map(i => i.atleta_id)).size) +
     kpi('Categorias', tamanhos.length, `${tamanhos.filter(n => n === 1).length} com atleta sozinho`) +
     kpi('Medalhas', med.total, `${med.ouro} ouro, ${med.prata} prata, ${med.bronze} bronze`) +
     kpi('Lutas previstas', tamanhos.reduce((s, n) => s + numeroDeLutas(n), 0)) +
-    kpi('Duração estimada', `${Math.floor(horas)}h${String(Math.round((horas % 1) * 60)).padStart(2, '0')}`, '2 tatames, 2 min entre lutas');
+    kpi('Duração estimada', `${Math.floor(horas)}h${String(Math.round((horas % 1) * 60)).padStart(2, '0')}`, '2 tatames, 3 min entre lutas');
   const grupo = c => { const d = parseChave(c).divisaoId; return d.startsWith('master') ? 'Master' : d === 'adulto' ? 'Adulto' : d.startsWith('juvenil') ? 'Juvenil' : 'Kids'; };
   const cont = f => { const o = {}; for (const i of conf) { const k = f(i); o[k] = (o[k] ?? 0) + 1; } return o; };
   $('#lIdade').innerHTML = lista(cont(i => grupo(i.categoria)));

@@ -150,6 +150,10 @@ h3 { text-transform: none; font-family: var(--corpo); font-weight: 700; letter-s
   .topo nav a { padding: 6px 4px; font-size: .74rem; letter-spacing: -.01em; }
   .topo nav { min-width: 0; }
 }
+@media (max-width: 400px) {
+  .topo img { height: 18px; }
+  .topo nav a { padding: 6px 3px; font-size: .69rem; letter-spacing: -.02em; }
+}
 /* convite Instituto Lótus (rodapé) */
 .convite { background: var(--preto2); border-top: 1px solid var(--linha); padding: 30px 0; }
 .convite .wrap { display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; }

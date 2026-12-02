@@ -1,0 +1,110 @@
+// Página pública "Cronograma": lutas da chave oficial na ordem de cada tatame, com horário estimado.
+// Horário = início às 9h, cada luta dura o tempo da categoria + 3 min (premiação), com descanso de uma luta
+// para quem volta a lutar (mesma conta do painel: agenda.cronograma). Sem idade/data de nascimento (termo).
+if (top !== self) { document.documentElement.style.display = 'none'; top.location = self.location; }
+import { supa, $, $$, esc } from './supa.js';
+import { parseChave, rotuloCategoria, normalizarNome } from '../../supabase/functions/_shared/categorias.js';
+import { TEMPO_LUTA_MIN } from '../../supabase/functions/_shared/tabelas.js';
+import { cronograma, hhmm } from '../../supabase/functions/_shared/agenda.js?v=2';
+
+let lutas = [], pessoas = {}, horarios = {}, filtro = 'todos';
+const key = l => `${l.categoria}#${l.ref}`;
+const minutos = k => { const c = parseChave(k); return TEMPO_LUTA_MIN(c.divisaoId, c.faixa); };
+
+function aviso(html) { $('#sem').innerHTML = html; $('#sem').classList.remove('oculto'); $('#app').classList.add('oculto'); }
+
+async function carregar() {
+  const [r1, r2] = await Promise.all([
+    supa.from('v_publico_lutas').select('*').limit(5000),
+    supa.from('v_publico_inscritos').select('inscricao_id, nome, academia').limit(5000),
+  ]);
+  if (r1.error || r2.error) return aviso('Não consegui carregar o cronograma agora. Recarregue a página em instantes.');
+  lutas = r1.data.filter(l => l.metodo !== 'bye' && l.tatame && l.ordem_tatame);
+  if (!lutas.length) return aviso('O cronograma sai junto com a chave oficial. Enquanto isso, veja os <a href="confrontos.html">Confrontos</a>.');
+  pessoas = Object.fromEntries(r2.data.map(i => [i.inscricao_id, i]));
+  const filas = { 1: [], 2: [] };
+  for (const l of [...lutas].sort((a, b) => a.ordem_tatame - b.ordem_tatame)) (filas[l.tatame] ??= []).push(key(l));
+  horarios = cronograma(lutas, { minutos, pessoa: id => normalizarNome(pessoas[id]?.nome ?? id), filas }).lutas;
+  $('#app').classList.remove('oculto'); $('#sem').classList.add('oculto');
+  $('#atual').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  desenhar();
+}
+
+const porKey = () => Object.fromEntries(lutas.map(l => [key(l), l]));
+// nome da etapa (Luta 1, Luta 2, Semifinal 1, Final)
+function etapa(l) {
+  if (l.papel === 'final') return lutas.filter(x => x.categoria === l.categoria).length === 1 ? 'Luta única' : 'Final';
+  if (l.papel === 'semi') return `Semifinal ${l.posicao}`;
+  if (l.papel === 'repescagem') return 'Luta 2';
+  if (l.ref === 'L1') return 'Luta 1';
+  return `Luta ${l.posicao ?? ''}`.trim();
+}
+// quem alimenta o lado (slot) de uma luta: "Vencedor da luta 1", "Perdedor da semifinal 2"…
+function origem(l, slot, m) {
+  for (const f of Object.values(m)) {
+    if (f.categoria !== l.categoria) continue;
+    if (f.prox_venc_ref === l.ref && f.prox_venc_slot === slot) return `Vencedor da ${etapa(f).toLowerCase()}`;
+    if (f.prox_perd_ref === l.ref && f.prox_perd_slot === slot) return `Perdedor da ${etapa(f).toLowerCase()}`;
+  }
+  return 'A definir';
+}
+// todos que podem chegar nesta luta (para a busca por nome mostrar "se avançar")
+function possiveis(l, m, s = new Set()) {
+  for (const a of [l.a1, l.a2]) if (a) s.add(a);
+  for (const f of Object.values(m)) if (f.categoria === l.categoria && (f.prox_venc_ref === l.ref || f.prox_perd_ref === l.ref)) possiveis(f, m, s);
+  return s;
+}
+
+function desenhar() {
+  const m = porKey();
+  const busca = normalizarNome($('#busca').value);
+  const lado = (l, slot) => {
+    const id = slot === 1 ? l.a1 : l.a2;
+    if (!id) return `<i>${esc(origem(l, slot, m))}</i>`;
+    const p = pessoas[id];
+    return `<b${l.vencedor === id ? ' class="venceu"' : ''}>${esc(p?.nome ?? 'Atleta')}</b>${p?.academia ? `<small>${esc(p.academia)}</small>` : ''}`;
+  };
+  let mostradas = 0;
+  const blocos = [1, 2].filter(t => filtro === 'todos' || filtro === String(t)).map(t => {
+    const doTat = lutas.filter(l => l.tatame === t).sort((a, b) => a.ordem_tatame - b.ordem_tatame);
+    const fimTat = Math.max(...doTat.map(l => horarios[key(l)]?.fim ?? 0));
+    const itens = doTat.map(l => {
+      const h = horarios[key(l)];
+      let talvez = false;
+      if (busca) {
+        const direto = [l.a1, l.a2].some(a => a && normalizarNome(pessoas[a]?.nome ?? '').includes(busca));
+        if (!direto) {
+          if (l.vencedor || ![...possiveis(l, m)].some(a => normalizarNome(pessoas[a]?.nome ?? '').includes(busca))) return '';
+          talvez = true;
+        }
+      }
+      mostradas++;
+      const c = parseChave(l.categoria);
+      const rot = rotuloCategoria(l.categoria);
+      return `<li class="item${l.vencedor ? ' feita' : ''}">
+        <time>${h ? hhmm(h.inicio) : '--:--'}</time>
+        <div class="corpo">
+          <div class="et"><span class="mod ${c.modalidade}">${c.modalidade === 'gi' ? 'Gi' : 'No-Gi'}</span> ${esc(etapa(l))} · ${minutos(l.categoria)} min${l.vencedor ? ' · <span class="ok">encerrada</span>' : ''}${talvez ? ' · <span class="talvez">se avançar</span>' : ''}</div>
+          <div class="nomes"><span class="lado">${lado(l, 1)}</span><span class="x">VS</span><span class="lado">${lado(l, 2)}</span></div>
+          <div class="cat">${esc(rot.replace(/^(Gi|No-Gi) · /, ''))}</div>
+        </div></li>`;
+    }).join('');
+    return `<section class="tat"><h2>Tatame ${t} <small>${doTat.length} lutas · previsão de término ${hhmm(fimTat)}</small></h2>
+      ${itens ? `<ol class="fila">${itens}</ol>` : '<p class="muted">Nenhuma luta com esse nome neste tatame.</p>'}</section>`;
+  });
+  $('#tats').innerHTML = blocos.join('');
+  const fim = Math.max(...Object.values(horarios).map(h => h.fim));
+  $('#placar').innerHTML = `<div><b>09:00</b>início</div><div><b>${hhmm(fim)}</b>previsão de término</div><div><b>${lutas.length}</b>lutas</div><div><b>2</b>tatames</div>`;
+  $('#nada').classList.toggle('oculto', !busca || mostradas > 0);
+}
+
+$('#filtro').onclick = e => {
+  const b = e.target.closest('button[data-f]'); if (!b) return;
+  filtro = b.dataset.f;
+  $$('#filtro button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  desenhar();
+};
+$('#busca').oninput = () => lutas.length && desenhar();
+
+carregar();
+setInterval(carregar, 60000); // atualiza a cada minuto (no dia, as lutas encerradas aparecem marcadas)
