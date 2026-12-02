@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campeões diretos · III Copa João Leão</title>
+<meta name="description" content="Atletas campeões direto (sozinhos na categoria) da III Copa João Leão de Jiu-Jitsu – 06/12/2026 – Nova Olinda do Norte/AM.">
+<link rel="icon" href="assets/img/leao.webp?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tema.css?v=17">
+<style>
+  .cab { padding: 22px 0 6px; }
+  .cab h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); font-style: italic; margin: 0; }
+  .cab h1 .our { color: var(--dourado); }
+  .cab p { color: var(--cinza); margin: 4px 0 0; max-width: 62ch; }
+  .resumo-lutas { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 6px; }
+  .resumo-lutas div { background: var(--preto2); border: 1px solid var(--linha); border-radius: 10px; padding: 8px 14px; color: var(--cinza); font-size: .85rem; }
+  .resumo-lutas b { display: block; font-family: var(--titulo); font-size: 1.6rem; color: var(--branco); font-weight: 400; line-height: 1.1; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
+  .barra button { font: 600 .85rem var(--corpo); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--preto2); color: var(--branco); cursor: pointer; }
+  .barra button[aria-pressed="true"] { background: var(--vermelho); border-color: var(--vermelho); }
+  .barra .atual { margin-left: auto; font-size: .8rem; color: var(--cinza); }
+  h2.mod { margin: 26px 0 12px; }
+  .lista { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .camp { background: linear-gradient(160deg, rgba(242,181,29,.20), var(--preto2) 55%); border: 1px solid var(--dourado2, var(--linha)); border-radius: 14px; overflow: hidden; display: grid; }
+  .camp .cat { padding: 9px 16px; background: rgba(0,0,0,.45); border-bottom: 1px solid var(--linha); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--dourado); font-weight: 700; }
+  .camp .corpo { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 16px; }
+  .camp .med { font-size: 2.4rem; line-height: 1; }
+  .camp .tag { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--dourado); }
+  .camp .nome { font-family: var(--titulo); font-size: clamp(1.25rem, 3.6vw, 1.7rem); line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+  .camp .info { color: var(--cinza); font-size: .85rem; }
+  .nota { background: var(--preto2); border: 1px solid var(--linha); border-left: 4px solid var(--dourado); border-radius: 10px; padding: 12px 16px; margin-top: 14px; color: var(--cinza); font-size: .9rem; }
+  .aviso { background: var(--preto2); border: 1px solid var(--linha); border-left: 4px solid var(--dourado); border-radius: 10px; padding: 16px; margin-top: 24px; }
+  .oculto { display: none !important; }
+</style>
+</head>
+<body>
+<header class="topo"><div class="wrap">
+  <img src="assets/img/brutus-branco.png" alt="Brutus" width="68" height="30">
+  <nav><a href="index.html">Campeonato</a><a href="chaves.html">Chaves</a><a href="confrontos.html">Confrontos</a><a href="campeoes.html" aria-current="page">Campeões</a></nav>
+</div></header>
+
+<main class="wrap" style="padding-bottom:60px">
+  <div class="cab">
+    <h1>Campeões <span class="our">diretos</span></h1>
+    <p>Atletas que ficaram sozinhos na categoria da III Copa João Leão (06/12/2026). Eles já são campeões e recebem a medalha de ouro no dia do evento.</p>
+  </div>
+  <div id="sem" class="aviso oculto"></div>
+  <div id="app" class="oculto">
+    <div class="resumo-lutas" id="placar"></div>
+    <div class="barra" id="filtro">
+      <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+      <button type="button" data-f="gi" aria-pressed="false">Gi</button>
+      <button type="button" data-f="nogi" aria-pressed="false">No-Gi</button>
+      <span class="atual" id="atual"></span>
+    </div>
+    <div id="lista"></div>
+    <p class="nota">Pela regra da IBJJF, categoria com um atleta só não soma pontos para a equipe. Quer ver quem vai lutar? Veja os <a href="confrontos.html">Confrontos</a>.</p>
+  </div>
+</main>
+
+<script type="module" src="assets/js/campeoes.js?v=1"></script>
+</body>
+</html>
