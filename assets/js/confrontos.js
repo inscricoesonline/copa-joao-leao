@@ -1,4 +1,5 @@
-// Página de confrontos (só organização): categorias com 2+ atletas confirmados, no estilo "Fulano VS Sicrano".
+// Página pública de confrontos: categorias com 2+ atletas confirmados, no estilo "Fulano VS Sicrano".
+// Usa só a lista pública (nome, academia, categoria): data de nascimento não é divulgada (termo de inscrição).
 if (top !== self) { document.documentElement.style.display = 'none'; top.location = self.location; }
 import { supa, $, $$, esc } from './supa.js';
 import { parseChave, rotuloCategoria } from '../../supabase/functions/_shared/categorias.js';
@@ -11,26 +12,21 @@ let insc = [], filtro = 'todos';
 function aviso(html) { $('#sem').innerHTML = html; $('#sem').classList.remove('oculto'); $('#app').classList.add('oculto'); }
 
 async function iniciar() {
-  const { data: { user } } = await supa.auth.getUser();
-  if (!user) return aviso('Entre primeiro no <a href="painel.html">painel</a> com o login da organização e depois abra esta página.');
-  const { data: perfil } = await supa.from('perfis').select('papel').eq('user_id', user.id).maybeSingle();
-  if (perfil?.papel !== 'admin') return aviso('Esta página é só para a organização.');
   $('#app').classList.remove('oculto');
   await carregar();
-  supa.channel('confrontos').on('postgres_changes', { event: '*', schema: 'public', table: 'inscricoes' }, () => carregar()).subscribe();
+  setInterval(carregar, 120000); // atualiza a cada 2 minutos
 }
 
 async function carregar() {
-  const { data, error } = await supa.from('inscricoes').select('id, categoria, status, atletas(nome, nascimento, academias(nome))').eq('status', 'confirmada').limit(5000);
-  if (error) return aviso('Não consegui carregar as inscrições. Recarregue a página.');
+  const { data, error } = await supa.from('v_publico_inscritos').select('inscricao_id, nome, academia, categoria').limit(5000);
+  if (error) return aviso('Não consegui carregar as lutas agora. Recarregue a página em instantes.');
   insc = data;
   $('#atual').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   desenhar();
 }
 
-const idade = a => (a?.nascimento ? 2026 - Number(a.nascimento.slice(0, 4)) : '');
 const canto = (i, lado) => `<div class="canto ${lado}"><span class="tag">${lado === 'esq' ? 'Canto vermelho' : 'Canto dourado'}</span>
-  <span class="nome">${esc(i.atletas?.nome)}</span><span class="info">${idade(i.atletas)} anos · ${esc(i.atletas?.academias?.nome)}</span></div>`;
+  <span class="nome">${esc(i.nome)}</span><span class="info">${esc(i.academia)}</span></div>`;
 
 function desenhar() {
   const m = {};
@@ -42,14 +38,14 @@ function desenhar() {
   $('#placar').innerHTML = `<div><b>${vis.length}</b>confrontos / chaves</div><div><b>${atletas}</b>atletas com luta</div><div><b>${lutas}</b>lutas no total</div>`;
   const blocos = { gi: [], nogi: [] };
   for (const k of vis) {
-    const c = parseChave(k), lista = [...m[k]].sort((a, b) => (a.atletas?.nome ?? '').localeCompare(b.atletas?.nome ?? ''));
+    const c = parseChave(k), lista = [...m[k]].sort((a, b) => (a.nome ?? '').localeCompare(b.nome ?? ''));
     const rot = rotuloCategoria(k).replace(/^(Gi|No-Gi) · /, '');
     const cab = `<div class="cat"><span>${esc(rot)}</span><span>${TEMPO_LUTA_MIN(c.divisaoId, c.faixa)} min por luta</span></div>`;
     const corpo = lista.length === 2
       ? `<div class="ringue">${canto(lista[0], 'esq')}<span class="vs">VS</span>${canto(lista[1], 'dir')}</div>`
-      : `<div class="tres"><div class="linha">${lista.map(i => `<span class="nome">${esc(i.atletas?.nome)}</span>`).join('<span class="vs">VS</span>')}</div>
+      : `<div class="tres"><div class="linha">${lista.map(i => `<span class="nome">${esc(i.nome)}</span>`).join('<span class="vs">VS</span>')}</div>
          <div class="obs">Chave de ${lista.length} atletas · ${numeroDeLutas(lista.length)} lutas · o sorteio define quem enfrenta quem primeiro.<br>
-         ${lista.map(i => `${esc(i.atletas?.nome)}: ${idade(i.atletas)} anos, ${esc(i.atletas?.academias?.nome)}`).join(' · ')}</div></div>`;
+         ${lista.map(i => `${esc(i.nome)}: ${esc(i.academia)}`).join(' · ')}</div></div>`;
     blocos[c.modalidade].push(`<article class="luta">${cab}${corpo}</article>`);
   }
   $('#lista').innerHTML = vis.length ? [['gi', 'Gi'], ['nogi', 'No-Gi']].filter(([k]) => blocos[k].length)
