@@ -22,10 +22,12 @@ async function carregar() {
   for (const i of insc ?? []) (porCat[i.categoria] ??= []).push(i);
   let cats;
   if (['inscricoes', 'revisao'].includes(fase)) {
+    const { data: tr } = await supa.from('v_publico_trio').select('categoria, inscricao_id');
+    const espera = Object.fromEntries((tr ?? []).map(t => [t.categoria, t.inscricao_id]));
     cats = Object.entries(porCat).map(([chave, ats]) => {
       const lista = [...ats].sort((a, b) => a.inscricao_id.localeCompare(b.inscricao_id))
         .map(a => ({ inscricaoId: a.inscricao_id, nome: a.nome, academia: a.academia }));
-      return { chave, rotulo: rotuloCategoria(chave), ch: gerarChave(lista, hashTexto(chave)), unicoId: lista[0]?.inscricaoId, ids: lista.map(a => a.inscricaoId) };
+      return { chave, rotulo: rotuloCategoria(chave), ch: gerarChave(lista, hashTexto(chave), { espera: espera[chave] }), unicoId: lista[0]?.inscricaoId, ids: lista.map(a => a.inscricaoId) };
     });
   } else {
     const [{ data: cs }, { data: ls }] = await Promise.all([

@@ -12,17 +12,17 @@ export function formatoDe(lutas) {
 
 const NOMES_RODADA = (r, total) => r === total ? 'Final' : r === total - 1 ? 'Semifinal' : r === total - 2 ? 'Quartas' : `Rodada ${r}`;
 
-function atletaHtml(id, luta, pessoas) {
-  if (!id) return `<div class="at vazio">${luta.metodo === 'bye' ? '—' : 'A definir'}</div>`;
+function atletaHtml(id, luta, pessoas, vazio = 'A definir') {
+  if (!id) return `<div class="at vazio">${luta.metodo === 'bye' ? '—' : esc(vazio)}</div>`;
   const p = pessoas[id] ?? { nome: 'Atleta retirado', academia: '' };
   const venceu = luta.vencedor === id;
   return `<div class="at${venceu ? ' venc' : luta.vencedor ? ' perd' : ''}"><b>${esc(p.nome)}</b><small>${esc(p.academia)}</small></div>`;
 }
 
-function lutaHtml(l, pessoas, titulo) {
+function lutaHtml(l, pessoas, titulo, vazios = []) {
   const met = l.vencedor && l.metodo && l.metodo !== 'bye' ? `<span class="met">${esc(METODOS[l.metodo] ?? l.metodo)}</span>` : '';
   const tat = l.tatame && !l.vencedor ? `<span class="met">Tatame ${l.tatame}${l.ordem_tatame ? ' · nº ' + l.ordem_tatame : ''}</span>` : '';
-  return `<div class="luta${l.metodo === 'bye' ? ' bye' : ''}">${titulo ? `<div class="lt">${esc(titulo)}</div>` : ''}${atletaHtml(l.a1, l, pessoas)}${atletaHtml(l.a2, l, pessoas)}${met}${tat}</div>`;
+  return `<div class="luta${l.metodo === 'bye' ? ' bye' : ''}">${titulo ? `<div class="lt">${esc(titulo)}</div>` : ''}${atletaHtml(l.a1, l, pessoas, vazios[0])}${atletaHtml(l.a2, l, pessoas, vazios[1])}${met}${tat}</div>`;
 }
 
 // chave: { formato, lutas }, pessoas: { id: {nome, academia} }
@@ -34,7 +34,8 @@ export function chaveHtml(chave, pessoas, { unicoId } = {}) {
   }
   if (formato === 'trio') {
     const g = r => lutas.find(l => l.ref === r);
-    return `<div class="rodadas">${lutaHtml(g('L1'), pessoas, 'Luta 1')}${lutaHtml(g('L2'), pessoas, 'Final (ouro)')}${lutaHtml(g('L3'), pessoas, 'Prata / bronze')}</div>`;
+    // Regra do professor: L1 A×B; L2 perdedor da L1 × quem esperou (perdedor = bronze); L3 final (ouro e prata).
+    return `<div class="rodadas">${lutaHtml(g('L1'), pessoas, 'Luta 1')}${lutaHtml(g('L2'), pessoas, 'Luta 2 · quem perde é bronze', ['Perdedor da luta 1'])}${lutaHtml(g('L3'), pessoas, 'Final · ouro e prata', ['Vencedor da luta 1', 'Vencedor da luta 2'])}</div>`;
   }
   const total = Math.max(...lutas.map(l => l.rodada));
   let html = '<div class="rodadas">';

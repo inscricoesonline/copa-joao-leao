@@ -41,7 +41,7 @@ export function podio(chave) {
   const get = ref => lutas.find(l => l.ref === ref);
   if (formato === 'trio') {
     const l3 = get('L3');
-    return { ouro: get('L2').vencedor, prata: l3.vencedor, bronzes: [perdedor(l3)] };
+    return { ouro: l3.vencedor, prata: perdedor(l3), bronzes: [perdedor(get('L2'))] };
   }
   const final = lutas.find(l => l.papel === 'final');
   const bronzes = lutas.filter(l => l.papel === 'semi' && l.metodo !== 'bye').map(perdedor).filter(Boolean);

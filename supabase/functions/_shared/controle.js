@@ -12,7 +12,7 @@ export function medalhasNecessarias(tamanhos) {
   return { ...m, total: m.ouro + m.prata + m.bronze };
 }
 
-// Lutas de uma categoria: eliminatória tem n-1; trio (regra do campeonato) tem 3.
+// Lutas de uma categoria: eliminatória tem n-1; trio (regra do professor: L1, L2 e final) tem 3.
 export const numeroDeLutas = n => (n <= 1 ? 0 : n === 3 ? 3 : n - 1);
 
 export const taxaConversao = (parte, todo) => (todo ? Math.round((parte / todo) * 1000) / 10 : 0);

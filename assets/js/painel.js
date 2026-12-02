@@ -51,12 +51,13 @@ async function iniciar() {
 }
 
 async function carregar() {
-  const [insc, acads, cfg, cats, lutas] = await Promise.all([
+  const [insc, acads, cfg, cats, lutas, trio] = await Promise.all([
     supa.from('inscricoes').select('*, atletas(*, academias(id, nome)), pedidos(status, forma, valor, expira_em, responsaveis(nome, cpf, whatsapp, email))').order('criado_em', { ascending: false }).limit(5000),
     supa.from('academias').select('id, nome').order('nome'),
     supa.from('config').select('chave, valor'),
     supa.from('categorias').select('*'),
     supa.from('lutas').select('*'),
+    supa.from('trio_espera').select('categoria, inscricao_id'),
   ]);
   const [ped, desp, fun] = await Promise.all([
     supa.from('pedidos').select('id, status, forma, valor, valor_liquido, expira_em, criado_em, responsaveis(nome, whatsapp), inscricoes(atletas(nome))').limit(5000),
@@ -65,11 +66,12 @@ async function carregar() {
   ]);
   D.pedidos = chk(ped); D.despesas = chk(desp); D.funil = chk(fun);
   D.insc = chk(insc); D.acads = chk(acads); D.cats = chk(cats); D.lutas = chk(lutas);
+  D.trio = Object.fromEntries(chk(trio).map(t => [t.categoria, t.inscricao_id]));
   D.fase = chk(cfg).find(c => c.chave === 'fase')?.valor;
   // pedido pendente vencido = expirado
   for (const i of D.insc) if (i.status === 'pendente' && i.pedidos?.status === 'pendente' && new Date(i.pedidos.expira_em) < new Date()) i._expirado = true;
   $('#faseAtual').innerHTML = `Fase atual: <span class="selo previa">${esc(FASES[D.fase] ?? D.fase)}</span>`;
-  desenharInsc(); desenharResumo(); desenharAcad(); desenharCats(); desenharAjustes(); desenharControle();
+  desenharInsc(); desenharResumo(); desenharAcad(); desenharCats(); desenharTrios(); desenharAjustes(); desenharControle();
 }
 
 // ---------- abas ----------
@@ -321,12 +323,40 @@ $('#chaves').addEventListener('click', async e => {
   try { chk(await supa.from('config').update({ valor: b.dataset.fase }).eq('chave', 'fase')); await carregar(); } catch (er) { erro(er); }
 });
 
+// ---------- chaves de 3: quem espera a luta 2 ----------
+function desenharTrios() {
+  const m = confirmadasPorCat();
+  const trios = Object.keys(m).filter(k => m[k].length === 3).sort((a, b) => ordemCategoria(a) - ordemCategoria(b));
+  const nome = i => i?.atletas?.nome ?? '?';
+  $('#trios').innerHTML = trios.length ? trios.map(k => {
+    const esp = m[k].find(i => i.id === D.trio[k]);
+    const outros = m[k].filter(i => i !== esp);
+    const ordem = esp
+      ? `<b>Luta 1:</b> ${esc(nome(outros[0]))} × ${esc(nome(outros[1]))}<br><b>Luta 2:</b> perdedor da luta 1 × ${esc(nome(esp))}<br><b>Final:</b> vencedor da luta 1 × vencedor da luta 2`
+      : 'Sem escolha: o sorteio decide (separando academias).';
+    return `<div class="card"><b>${esc(rotuloCategoria(k))}</b>
+      <p style="margin:8px 0 4px"><label>Quem espera a luta 2:<br><select data-trio="${esc(k)}"><option value="">O sorteio decide</option>${m[k].map(i => `<option value="${i.id}"${i === esp ? ' selected' : ''}>${esc(nome(i))} (${esc(i.atletas?.academias?.nome ?? '')})</option>`).join('')}</select></label></p>
+      <p class="muted" style="margin:0">${ordem}</p></div>`;
+  }).join('') : '<p class="muted">Nenhuma chave com 3 atletas agora.</p>';
+}
+$('#trios').onchange = async e => {
+  const s = e.target.closest('select[data-trio]'); if (!s) return;
+  const k = s.dataset.trio;
+  try {
+    if (s.value) chk(await supa.from('trio_espera').upsert({ categoria: k, inscricao_id: s.value, definido_em: new Date().toISOString() }));
+    else chk(await supa.from('trio_espera').delete().eq('categoria', k));
+    if (s.value) D.trio[k] = s.value; else delete D.trio[k];
+    desenharTrios();
+    if (D.lutas.some(l => l.categoria === k)) alert('A chave oficial desta categoria já foi publicada. Para valer a nova ordem, use "Ressortear categoria" em Ajustes.');
+  } catch (er) { erro(er); }
+};
+
 function montar(chavesCat, { tatameFixo = {}, ordemInicial = { 1: 0, 2: 0 } } = {}) {
   const m = confirmadasPorCat();
   const geradas = chavesCat.map(k => {
     const ats = m[k].map(i => ({ inscricaoId: i.id, nome: i.atletas?.nome, academia: i.atletas?.academias?.nome ?? '' }));
     const seed = crypto.getRandomValues(new Uint32Array(1))[0] % 2147483647; // cabe em int do Postgres
-    const ch = gerarChave(ats, seed);
+    const ch = gerarChave(ats, seed, { espera: D.trio[k] });
     const c = parseChave(k);
     return { k, seed, ch, minutos: TEMPO_LUTA_MIN(c.divisaoId, c.faixa) };
   });

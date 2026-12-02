@@ -63,7 +63,7 @@ function desenhar() {
     const lado = id => `<button type="button" class="lado" data-venc="${id}" aria-pressed="${escolha.venc === id}">${esc(nome(id))}<small>${esc(acad(id))}</small></button>`;
     $('#atual').innerHTML = `<div class="atual" data-luta="${atual.id}">
       <div class="cat">Luta nº ${atual.ordem_tatame ?? ''} · ${esc(cats[atual.categoria] ?? atual.categoria)}</div>
-      <div class="muted">Tempo: ${TEMPO_LUTA_MIN(c.divisaoId, c.faixa)} min · ${atual.papel === 'final' ? 'FINAL' : atual.papel === 'semi' ? 'Semifinal' : atual.papel === 'disputa-prata' ? 'Disputa de prata/bronze' : 'Rodada ' + atual.rodada}</div>
+      <div class="muted">Tempo: ${TEMPO_LUTA_MIN(c.divisaoId, c.faixa)} min · ${atual.papel === 'final' ? 'FINAL' : atual.papel === 'semi' ? 'Semifinal' : atual.papel === 'repescagem' ? 'Luta 2 da chave de 3 (quem perde fica com o bronze)' : atual.papel === 'disputa-prata' ? 'Disputa de prata/bronze' : 'Rodada ' + atual.rodada}</div>
       <p style="margin:10px 0 0"><b>Toque no VENCEDOR:</b></p>
       ${lado(atual.a1)}<div class="vs">×</div>${lado(atual.a2)}
       <p style="margin:10px 0 0"><b>Como venceu:</b></p>

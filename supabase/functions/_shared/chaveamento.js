@@ -51,28 +51,34 @@ function dividir(lista, P, r) {
   return [...dividir(metades[0], P / 2, r), ...dividir(metades[1], P / 2, r)];
 }
 
-function trio(lista, r) {
+// Trio (regra do professor): L1 A×B → vencedor vai à final; perdedor enfrenta C (quem esperou) na L2;
+// vencedor da L2 vai à final (L3); perdedor da L2 fica com o bronze. `esperaId` = escolha do organizador para C.
+function trio(lista, r, esperaId) {
   const a = embaralhar(lista, r);
-  const conta = new Map();
-  for (const x of a) conta.set(x.academia, (conta.get(x.academia) ?? 0) + 1);
-  // C sai de uma academia repetida, para a L1 ser entre academias diferentes.
-  const iC = Math.max(0, a.findIndex(x => conta.get(x.academia) >= 2));
+  let iC = a.findIndex(x => x.inscricaoId === esperaId);
+  if (iC < 0) {
+    const conta = new Map();
+    for (const x of a) conta.set(x.academia, (conta.get(x.academia) ?? 0) + 1);
+    // Sem escolha: C sai de uma academia repetida, para a L1 ser entre academias diferentes.
+    iC = Math.max(0, a.findIndex(x => conta.get(x.academia) >= 2));
+  }
   const [c] = a.splice(iC, 1);
   return {
     formato: 'trio',
     lutas: [
-      luta({ ref: 'L1', rodada: 1, posicao: 1, a1: a[0].inscricaoId, a2: a[1].inscricaoId, prox_venc: { ref: 'L2', slot: 1 }, prox_perd: { ref: 'L3', slot: 1 } }),
-      luta({ ref: 'L2', rodada: 2, posicao: 1, a2: c.inscricaoId, papel: 'final', prox_perd: { ref: 'L3', slot: 2 } }),
-      luta({ ref: 'L3', rodada: 3, posicao: 1, papel: 'disputa-prata' }),
+      luta({ ref: 'L1', rodada: 1, posicao: 1, a1: a[0].inscricaoId, a2: a[1].inscricaoId, prox_venc: { ref: 'L3', slot: 1 }, prox_perd: { ref: 'L2', slot: 1 } }),
+      luta({ ref: 'L2', rodada: 2, posicao: 1, a2: c.inscricaoId, papel: 'repescagem', prox_venc: { ref: 'L3', slot: 2 } }),
+      luta({ ref: 'L3', rodada: 3, posicao: 1, papel: 'final' }),
     ],
   };
 }
 
-export function gerarChave(atletas, seed) {
+// opcoes.espera: inscricaoId de quem espera a luta 2 numa chave de 3 (escolha do organizador).
+export function gerarChave(atletas, seed, { espera } = {}) {
   const r = rng(seed);
   const n = atletas.length;
   if (n <= 1) return { formato: 'unico', lutas: [] };
-  if (n === 3) return trio(atletas, r);
+  if (n === 3) return trio(atletas, r, espera);
   let P = 2;
   while (P < n) P *= 2;
   const slots = dividir(atletas, P, r);
