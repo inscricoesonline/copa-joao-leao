@@ -8,6 +8,10 @@ import { TEMPO_LUTA_MIN } from '../../supabase/functions/_shared/tabelas.js';
 import { cronograma, hhmm } from '../../supabase/functions/_shared/agenda.js?v=2';
 
 let lutas = [], pessoas = {}, horarios = {}, filtro = 'todos';
+// Abertura (pedido do Luciano em 02/12/2026): 2 lutas casadas de apresentação (Brutinhos), uma após a outra,
+// a 1ª às 9h e a 2ª 3 min depois do fim da 1ª. As lutas do campeonato começam 3 min depois da 2ª, nos 2 tatames.
+const ABERTURA = [['Sidney', 'Mikael'], ['Marcos', 'Richard']], MIN_ABERTURA = 3, INTERVALO = 3, NOVE_H = 540;
+const INICIO_OFICIAL = NOVE_H + ABERTURA.length * (MIN_ABERTURA + INTERVALO);
 const key = l => `${l.categoria}#${l.ref}`;
 const minutos = k => { const c = parseChave(k); return TEMPO_LUTA_MIN(c.divisaoId, c.faixa); };
 
@@ -24,7 +28,7 @@ async function carregar() {
   pessoas = Object.fromEntries(r2.data.map(i => [i.inscricao_id, i]));
   const filas = { 1: [], 2: [] };
   for (const l of [...lutas].sort((a, b) => a.ordem_tatame - b.ordem_tatame)) (filas[l.tatame] ??= []).push(key(l));
-  horarios = cronograma(lutas, { minutos, pessoa: id => normalizarNome(pessoas[id]?.nome ?? id), filas }).lutas;
+  horarios = cronograma(lutas, { minutos, pessoa: id => normalizarNome(pessoas[id]?.nome ?? id), filas, inicio: INICIO_OFICIAL, intervalo: INTERVALO }).lutas;
   $('#app').classList.remove('oculto'); $('#sem').classList.add('oculto');
   $('#atual').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   desenhar();
@@ -92,9 +96,17 @@ function desenhar() {
     return `<section class="tat"><h2>Tatame ${t} <small>${doTat.length} lutas · previsão de término ${hhmm(fimTat)}</small></h2>
       ${itens ? `<ol class="fila">${itens}</ol>` : '<p class="muted">Nenhuma luta com esse nome neste tatame.</p>'}</section>`;
   });
+  const abertura = ABERTURA.map(([a, b], i) => {
+    if (busca && ![a, b].some(n => normalizarNome(n).includes(busca))) return '';
+    mostradas++;
+    return `<li class="item casada"><time>${hhmm(NOVE_H + i * (MIN_ABERTURA + INTERVALO))}</time><div class="corpo">
+      <div class="et">Luta casada ${i + 1} · apresentação · Brutinhos</div>
+      <div class="nomes"><span class="lado"><b>${esc(a)}</b></span><span class="x">VS</span><span class="lado"><b>${esc(b)}</b></span></div></div></li>`;
+  }).join('');
+  $('#abertura').innerHTML = abertura ? `<h2>Abertura <small>lutas casadas de apresentação · Gi / No-Gi</small></h2><ol class="fila">${abertura}</ol>` : '';
   $('#tats').innerHTML = blocos.join('');
   const fim = Math.max(...Object.values(horarios).map(h => h.fim));
-  $('#placar').innerHTML = `<div><b>09:00</b>início</div><div><b>${hhmm(fim)}</b>previsão de término</div><div><b>${lutas.length}</b>lutas</div><div><b>2</b>tatames</div>`;
+  $('#placar').innerHTML = `<div><b>09:00</b>abertura</div><div><b>${hhmm(INICIO_OFICIAL)}</b>início das lutas do campeonato</div><div><b>${hhmm(fim)}</b>previsão de término</div><div><b>${lutas.length}</b>lutas</div><div><b>2</b>tatames</div>`;
   $('#nada').classList.toggle('oculto', !busca || mostradas > 0);
 }
 

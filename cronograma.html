@@ -45,6 +45,12 @@
   .item.feita { opacity: .55; border-left-color: var(--verde); }
   .nota { background: var(--preto2); border: 1px solid var(--linha); border-left: 4px solid var(--dourado); border-radius: 10px; padding: 12px 16px; margin-top: 14px; color: var(--cinza); font-size: .9rem; }
   .aviso { background: var(--preto2); border: 1px solid var(--linha); border-left: 4px solid var(--dourado); border-radius: 10px; padding: 16px; margin-top: 24px; }
+  .abertura { margin-top: 6px; }
+  .abertura h2 { margin: 6px 0 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .abertura h2 small { font-family: var(--corpo); font-size: .8rem; color: var(--cinza); font-weight: 600; letter-spacing: 0; text-transform: none; font-style: normal; }
+  .abertura .fila { max-width: 640px; margin-bottom: 14px; }
+  .item.casada { border-left-color: var(--dourado); }
+  .item.casada .et { color: var(--dourado); }
   .oculto { display: none !important; }
   @media (max-width: 480px) {
     .item { grid-template-columns: 52px 1fr; gap: 8px; } .item time { font-size: 1.2rem; }
@@ -61,7 +67,7 @@
 <main class="wrap" style="padding-bottom:60px">
   <div class="cab">
     <h1>Crono<span class="verm">grama</span></h1>
-    <p>06/12/2026 · Nova Olinda do Norte – AM. As lutas começam às 9h, das crianças menores para os adultos, nos 2 tatames.</p>
+    <p>06/12/2026 · Nova Olinda do Norte – AM. Abertura às 9h com 2 lutas casadas de apresentação. Em seguida começam as lutas do campeonato, das crianças menores para os adultos, nos 2 tatames.</p>
   </div>
   <div id="sem" class="aviso oculto"></div>
   <div id="app" class="oculto">
@@ -75,10 +81,11 @@
     </div>
     <p class="atual-linha"><span class="atual" id="atual"></span></p>
     <p id="nada" class="muted oculto">Nenhuma luta encontrada com esse nome. Confira se o atleta ficou sozinho na categoria em <a href="campeoes.html">Campeões diretos</a>.</p>
+    <section id="abertura" class="abertura"></section>
     <div class="tats" id="tats"></div>
   </div>
 </main>
 
-<script type="module" src="assets/js/cronograma.js?v=3"></script>
+<script type="module" src="assets/js/cronograma.js?v=4"></script>
 </body>
 </html>
