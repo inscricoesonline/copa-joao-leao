@@ -18,6 +18,21 @@ if (TREINO) {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', faixa); else faixa();
 }
+// AO VIVO: o banco avisa (canal público "placar") toda vez que um resultado é registrado/desfeito ou a ordem muda.
+// fn é chamada logo em seguida, ao voltar para a aba e, por garantia, a cada `reserva` ms.
+// Segurança: o canal é público, então avisos falsos são possíveis. Por isso no máximo 1 atualização a cada 5 s
+// (avisos em excesso não sobrecarregam o banco) e a atualização de garantia roda sozinha (avisos não conseguem travá-la).
+export function aoVivo(fn, reserva = 60000) {
+  let ultimo = 0, pendente = null;
+  const executar = () => { ultimo = Date.now(); if (!document.hidden) Promise.resolve(fn()).catch(() => {}); };
+  const rodar = () => {
+    if (pendente) return; // já tem uma atualização marcada: os avisos seguintes não adiam nem repetem
+    pendente = setTimeout(() => { pendente = null; executar(); }, Math.max(700, ultimo + 5000 - Date.now()));
+  };
+  supa.channel(TREINO ? 'placar-treino' : 'placar').on('broadcast', { event: 'lutas' }, rodar).subscribe();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) rodar(); });
+  setInterval(executar, reserva);
+}
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

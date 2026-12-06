@@ -46,6 +46,11 @@
   .vsp { font-family: var(--titulo); font-style: italic; color: var(--branco); text-shadow: 2px 2px 0 var(--vermelho); }
   .seq .obs { color: var(--cinza); font-size: .85rem; }
   .tres { padding: 16px; display: grid; gap: 10px; }
+  .canto.perd, .lado.perd { opacity: .45; }
+  .canto.venc .nome::before { content: '🏆 '; }
+  .lado.venc b::before { content: '🏆 '; }
+  .res { margin: -8px 16px 12px; padding: 6px 12px; border-radius: 8px; background: rgba(242,181,29,.12); border: 1px solid rgba(242,181,29,.35); color: var(--dourado); font-weight: 700; font-size: .88rem; }
+  .seq .res { margin: -2px 0 2px; }
   .tres .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
   .tres .nome { font-family: var(--titulo); font-size: clamp(1.15rem, 3.2vw, 1.6rem); text-transform: uppercase; }
   .tres .vs { font-size: 1.6rem; text-shadow: 2px 2px 0 var(--vermelho); }
@@ -85,6 +90,6 @@
   </div>
 </main>
 
-<script type="module" src="assets/js/confrontos.js?v=5"></script>
+<script type="module" src="assets/js/confrontos.js?v=6"></script>
 </body>
 </html>

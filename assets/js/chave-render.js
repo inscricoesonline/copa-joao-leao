@@ -1,5 +1,5 @@
 // Desenho de chaves (usado na página pública e no painel).
-import { esc } from './supa.js?v=2';
+import { esc } from './supa.js?v=3';
 import { METODOS } from '../../supabase/functions/_shared/resultados.js';
 
 export const hashTexto = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; };

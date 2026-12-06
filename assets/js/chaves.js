@@ -1,5 +1,5 @@
-import { supa, $, $$, esc } from './supa.js?v=2';
-import { chaveHtml, podioHtml, formatoDe, hashTexto, CSS_CHAVE } from './chave-render.js';
+import { supa, $, $$, esc, aoVivo } from './supa.js?v=3';
+import { chaveHtml, podioHtml, formatoDe, hashTexto, CSS_CHAVE } from './chave-render.js?v=2';
 import { DIVISOES_CHAVE, NOME_FAIXA } from '../../supabase/functions/_shared/tabelas.js';
 import { parseChave, rotuloCategoria, normalizarNome } from '../../supabase/functions/_shared/categorias.js';
 import { gerarChave } from '../../supabase/functions/_shared/chaveamento.js';
@@ -59,7 +59,7 @@ function desenhar() {
   const previa = ['inscricoes', 'revisao'].includes(fase);
   $('#aviso').innerHTML = previa
     ? `<span class="selo previa">Prévia — pode mudar até 03/12</span> <span class="muted">Aparecem só inscrições pagas. A chave oficial sai em 03/12.</span>`
-    : fase === 'evento' ? `<span class="selo vivo">Ao vivo</span> <span class="muted">Atualiza sozinho a cada 10 segundos.</span>`
+    : fase === 'evento' ? `<span class="selo vivo">Ao vivo</span> <span class="muted">Atualiza sozinho a cada resultado registrado.</span>`
     : `<span class="selo">Chave oficial</span> <span class="muted">Veja os horários no <a href="cronograma.html">Cronograma</a>.</span>`;
   // agora/próxima por tatame: só no dia do evento (fase 'evento')
   if (fase === 'evento') {
@@ -106,4 +106,4 @@ $('#abas').onclick = e => {
 };
 
 carregar().catch(() => ($('#lista').innerHTML = '<p class="erro">Não foi possível carregar. Verifique a internet.</p>'));
-setInterval(() => { if (!document.hidden) carregar().catch(() => {}); }, 10000);
+aoVivo(carregar, 30000); // atualiza na hora de cada resultado (e a cada 30 s por garantia)

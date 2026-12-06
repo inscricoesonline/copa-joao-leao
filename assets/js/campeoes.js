@@ -1,7 +1,7 @@
 // Página pública "Campeões diretos": atletas sozinhos na categoria (ouro sem lutar).
 // Usa só a lista pública (nome, academia, categoria): data de nascimento não é divulgada (termo de inscrição).
 if (top !== self) { document.documentElement.style.display = 'none'; top.location = self.location; }
-import { supa, $, $$, esc } from './supa.js?v=2';
+import { supa, $, $$, esc } from './supa.js?v=3';
 import { parseChave, rotuloCategoria } from '../../supabase/functions/_shared/categorias.js';
 import { ordemCategoria } from '../../supabase/functions/_shared/agenda.js?v=2';
 

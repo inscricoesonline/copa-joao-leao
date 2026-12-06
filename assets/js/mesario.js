@@ -1,6 +1,6 @@
 // Não deixa a página ser aberta dentro de outro site (proteção contra clique disfarçado).
 if (top !== self) { document.documentElement.style.display = 'none'; top.location = self.location; }
-import { supa, $, $$, esc, TREINO } from './supa.js?v=2';
+import { supa, $, $$, esc, TREINO } from './supa.js?v=3';
 import { TEMPO_LUTA_MIN } from '../../supabase/functions/_shared/tabelas.js';
 import { parseChave } from '../../supabase/functions/_shared/categorias.js';
 import { METODOS } from '../../supabase/functions/_shared/resultados.js';
