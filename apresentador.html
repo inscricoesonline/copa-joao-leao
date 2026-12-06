@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Apresentador · III Copa João Leão</title>
+<link rel="icon" href="assets/img/leao.webp?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tema.css?v=19">
+<style>
+  body { padding-bottom: 24px; }
+  .barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--preto); border-bottom: 2px solid var(--vermelho); }
+  .barra h1 { font-size: 1.15rem; margin: 0; font-style: italic; flex: 1; }
+  .barra small { color: var(--cinza); font-size: .72rem; text-align: right; line-height: 1.2; }
+  .vivo { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); margin-right: 4px; }
+  .tats { display: grid; gap: 12px; padding: 10px 10px 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  .tat { background: var(--preto2); border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
+  .tat > h2 { margin: 0; padding: 6px 12px; font-size: 1.5rem; display: flex; justify-content: space-between; align-items: baseline; background: var(--preto3); }
+  .tat > h2 small { font-family: var(--corpo); font-size: .75rem; color: var(--cinza); font-style: normal; letter-spacing: 0; text-transform: none; }
+  .luta { padding: 10px 12px; border-top: 1px solid var(--linha); }
+  .luta .rot { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .luta.agora { background: linear-gradient(90deg, rgba(215,20,26,.28), transparent 70%); }
+  .luta.agora .rot { color: var(--vermelho); }
+  .luta.prox .rot { color: var(--dourado); }
+  .luta.depois .rot { color: var(--cinza); }
+  .cat { font-size: .82rem; color: var(--cinza); margin: 2px 0 6px; line-height: 1.25; }
+  .cat b { color: var(--branco); }
+  .at { display: grid; grid-template-columns: 8px 1fr; gap: 8px; align-items: stretch; margin: 4px 0; }
+  .at::before { content: ''; border-radius: 3px; background: var(--vermelho); }
+  .at.d::before { background: var(--dourado); }
+  .at .n { font-family: var(--titulo); font-size: 1.45rem; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+  .luta.prox .at .n, .luta.depois .at .n { font-size: 1.15rem; }
+  .at .a { display: block; font-family: var(--corpo); font-size: .78rem; color: var(--cinza); text-transform: none; }
+  .at .n i { font-family: var(--corpo); font-size: .9rem; color: var(--cinza); text-transform: none; font-weight: 400; }
+  .vazio { padding: 14px 12px; color: var(--cinza); border-top: 1px solid var(--linha); }
+  .aviso { margin: 12px; padding: 14px; border-radius: 10px; background: var(--preto2); border: 1px solid var(--linha); }
+</style>
+</head>
+<body>
+<div class="barra">
+  <h1>Apresentador</h1>
+  <small><span class="vivo"></span>ao vivo<br><span id="atual"></span></small>
+</div>
+<div id="aviso" class="aviso" hidden></div>
+<div class="tats" id="tats"></div>
+<script type="module" src="assets/js/apresentador.js?v=1"></script>
+</body>
+</html>
