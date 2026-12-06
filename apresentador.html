@@ -33,6 +33,18 @@
   .luta.prox .at .n, .luta.depois .at .n { font-size: 1.15rem; }
   .at .a { display: block; font-family: var(--corpo); font-size: .78rem; color: var(--cinza); text-transform: none; }
   .at .n i { font-family: var(--corpo); font-size: .9rem; color: var(--cinza); text-transform: none; font-weight: 400; }
+  .anuncio { padding: 10px 12px; border-top: 1px solid var(--linha); background: rgba(47,191,91,.12); border-left: 5px solid var(--verde); }
+  .anuncio.fim { background: rgba(242,181,29,.14); border-left-color: var(--dourado); }
+  .anuncio.novo { animation: pisca 1s ease-in-out 4; }
+  @keyframes pisca { 50% { background: rgba(47,191,91,.45); } }
+  .anuncio .rot { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--verde); display: flex; justify-content: space-between; }
+  .anuncio.fim .rot { color: var(--dourado); }
+  .anuncio .rot span { color: var(--cinza); letter-spacing: 0; text-transform: none; font-weight: 600; }
+  .anuncio .venc { font-family: var(--titulo); font-size: 1.6rem; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+  .anuncio .venc .a { display: block; font-family: var(--corpo); font-size: .8rem; color: var(--cinza); text-transform: none; }
+  .anuncio .como { font-size: .88rem; margin-top: 3px; }
+  .anuncio .pod { margin-top: 8px; display: grid; gap: 3px; font-size: .95rem; }
+  .anuncio .pod small { color: var(--cinza); }
   .vazio { padding: 14px 12px; color: var(--cinza); border-top: 1px solid var(--linha); }
   .aviso { margin: 12px; padding: 14px; border-radius: 10px; background: var(--preto2); border: 1px solid var(--linha); }
 </style>
@@ -44,6 +56,6 @@
 </div>
 <div id="aviso" class="aviso" hidden></div>
 <div class="tats" id="tats"></div>
-<script type="module" src="assets/js/apresentador.js?v=1"></script>
+<script type="module" src="assets/js/apresentador.js?v=2"></script>
 </body>
 </html>

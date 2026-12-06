@@ -3,8 +3,11 @@
 // Só dados públicos (nome, academia, categoria). Mantém a tela acesa enquanto aberta.
 import { supa, $, esc, aoVivo } from './supa.js?v=3';
 import { rotuloCategoria } from '../../supabase/functions/_shared/categorias.js';
+import { podio, METODOS } from '../../supabase/functions/_shared/resultados.js';
+import { formatoDe } from './chave-render.js?v=2';
 
-let lutas = [], pessoas = {};
+let lutas = [], todas = [], pessoas = {};
+const ultimoVisto = {}; // tatame → id do último resultado mostrado (para destacar quando chega um novo)
 
 function etapa(l) {
   if (l.papel === 'final') return lutas.filter(x => x.categoria === l.categoria && x.metodo !== 'bye').length === 1 ? 'Luta única' : 'Final';
@@ -29,7 +32,8 @@ async function carregar() {
   ]);
   if (r1.error || r2.error) { $('#aviso').textContent = 'Sem conexão agora. Tentando de novo…'; $('#aviso').hidden = false; return; }
   $('#aviso').hidden = true;
-  lutas = r1.data.filter(l => l.metodo !== 'bye');
+  todas = r1.data;
+  lutas = todas.filter(l => l.metodo !== 'bye');
   pessoas = Object.fromEntries(r2.data.map(i => [i.inscricao_id, i]));
   $('#atual').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   desenhar();
@@ -42,11 +46,33 @@ function desenhar() {
   };
   const bloco = (l, cls, rot) => l ? `<div class="luta ${cls}"><div class="rot">${rot}</div>
     <div class="cat"><b>${esc(etapa(l))}</b> · ${esc(rotuloCategoria(l.categoria))}</div>${atleta(l, 1)}${atleta(l, 2)}</div>` : '';
+  const nomeAc = id => pessoas[id] ? `${esc(pessoas[id].nome)} <small>(${esc(pessoas[id].academia)})</small>` : '';
+  // quadro "Anunciar": último resultado do tatame (fica até sair o próximo); se a categoria acabou, o pódio
+  const anunciar = t => {
+    const l = lutas.filter(x => x.tatame === t && x.vencedor && x.resultado_em).sort((a, b) => b.resultado_em.localeCompare(a.resultado_em))[0];
+    if (!l) return '';
+    const novo = ultimoVisto[t] !== undefined && ultimoVisto[t] !== l.id;
+    ultimoVisto[t] = l.id;
+    const doCat = todas.filter(x => x.categoria === l.categoria);
+    const pod = podio({ formato: formatoDe(doCat), lutas: doCat });
+    const perd = l.vencedor === l.a1 ? l.a2 : l.a1, v = pessoas[l.vencedor];
+    const segue = !pod && lutas.some(x => x.categoria === l.categoria && !x.vencedor && (x.a1 === l.vencedor || x.a2 === l.vencedor || x.ref === l.prox_venc_ref));
+    const min = Math.max(0, Math.round((Date.now() - new Date(l.resultado_em)) / 60000));
+    return `<div class="anuncio${novo ? ' novo' : ''}${pod ? ' fim' : ''}">
+      <div class="rot">${pod ? '🏁 Categoria encerrada · anunciar o pódio' : '📣 Anunciar resultado'} <span>${min ? 'há ' + min + ' min' : 'agora'}</span></div>
+      <div class="cat"><b>${esc(etapa(l))}</b> · ${esc(rotuloCategoria(l.categoria))}</div>
+      <div class="venc">🏆 ${v ? esc(v.nome) : '—'}<span class="a">${v ? esc(v.academia) : ''}</span></div>
+      <div class="como">venceu ${pessoas[perd] ? esc(pessoas[perd].nome) : ''} por <b>${esc(METODOS[l.metodo] ?? l.metodo ?? '')}</b>${segue ? ' · segue na chave' : ''}</div>
+      ${pod ? `<div class="pod"><div>🥇 <b>${l.categoria.split('|')[2] === 'F' ? 'Campeã' : 'Campeão'}:</b> ${nomeAc(pod.ouro)}</div>
+        ${pod.prata ? `<div>🥈 <b>Prata:</b> ${nomeAc(pod.prata)}</div>` : ''}${pod.bronzes.map(b => `<div>🥉 <b>Bronze:</b> ${nomeAc(b)}</div>`).join('')}</div>` : ''}
+    </div>`;
+  };
   $('#tats').innerHTML = [1, 2].map(t => {
     const doTat = lutas.filter(l => l.tatame === t);
     const fila = doTat.filter(l => !l.vencedor).sort((a, b) => a.ordem_tatame - b.ordem_tatame);
     const feitas = doTat.length - fila.length;
     return `<section class="tat"><h2>Tatame ${t} <small>${feitas} de ${doTat.length} lutas feitas</small></h2>
+      ${anunciar(t)}
       ${fila.length ? bloco(fila[0], 'agora', 'Agora no tatame') + bloco(fila[1], 'prox', 'Próxima · chamar para aquecer') + bloco(fila[2], 'depois', 'Em seguida')
         : '<div class="vazio">Todas as lutas deste tatame terminaram.</div>'}</section>`;
   }).join('');
