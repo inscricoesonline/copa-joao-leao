@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Medalhas · III Copa João Leão</title>
+<link rel="icon" href="assets/img/leao.webp?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tema.css?v=19">
+<style>
+  body { padding-bottom: 30px; }
+  .barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--preto); border-bottom: 2px solid var(--dourado); }
+  .barra h1 { font-size: 1.15rem; margin: 0; font-style: italic; flex: 1; }
+  .barra small { color: var(--cinza); font-size: .72rem; text-align: right; line-height: 1.2; }
+  .vivo { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); margin-right: 4px; }
+  main { padding: 0 10px; max-width: 760px; margin: 0 auto; }
+  h2 { font-size: 1.25rem; margin: 18px 2px 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  h2 small { font-family: var(--corpo); font-size: .78rem; color: var(--cinza); font-style: normal; letter-spacing: 0; text-transform: none; }
+  .resumo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .resumo div { background: var(--preto2); border: 1px solid var(--linha); border-radius: 10px; padding: 6px 12px; font-size: .8rem; color: var(--cinza); }
+  .resumo b { display: block; font-family: var(--titulo); font-size: 1.3rem; color: var(--branco); font-weight: 400; }
+  .card { background: var(--preto2); border: 1px solid var(--linha); border-left: 6px solid var(--dourado); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .card.novo { animation: pisca 1s ease-in-out 4; }
+  @keyframes pisca { 50% { background: rgba(242,181,29,.3); } }
+  .card .cat { font-weight: 700; font-size: .95rem; line-height: 1.25; }
+  .card .meta { color: var(--cinza); font-size: .78rem; margin: 2px 0 8px; }
+  .med { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--linha); }
+  .med .ic { font-size: 1.6rem; text-align: center; }
+  .med .n { font-family: var(--titulo); font-size: 1.3rem; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+  .med .n small { display: block; font-family: var(--corpo); font-size: .78rem; color: var(--cinza); text-transform: none; }
+  .ok { width: 100%; margin-top: 8px; padding: 12px; border: 0; border-radius: 10px; background: var(--verde); color: #04170b; font: 800 1rem var(--corpo); cursor: pointer; }
+  .feito { opacity: .55; border-left-color: var(--verde); }
+  .feito .ok { background: #333; color: var(--cinza); font-weight: 600; font-size: .85rem; padding: 8px; }
+  .prox { border-left-color: #666; }
+  .prox .med .n { font-size: 1.05rem; }
+  .muted { color: var(--cinza); padding: 4px 2px; }
+  details summary { cursor: pointer; }
+  .aviso { margin: 12px 0; padding: 12px; border-radius: 10px; background: var(--preto2); border: 1px solid var(--linha); color: var(--cinza); font-size: .85rem; }
+</style>
+</head>
+<body>
+<div class="barra">
+  <h1>Entrega de medalhas</h1>
+  <small><span class="vivo"></span>ao vivo<br><span id="atual"></span></small>
+</div>
+<main>
+  <div class="resumo" id="resumo"></div>
+  <h2>🏅 Entregar agora <small id="nAgora"></small></h2>
+  <div id="agora"></div>
+  <h2>⏳ Próximos pódios <small>a final está na fila</small></h2>
+  <div id="proximos"></div>
+  <h2>🥇 Campeões diretos <small>ouro sem lutar (sozinhos na categoria)</small></h2>
+  <div id="diretos"></div>
+  <details><summary><h2 style="display:inline-flex">✔ Já entregues <small id="nFeitos"></small></h2></summary><div id="feitos"></div></details>
+  <p class="aviso">O botão "Entregue" fica salvo só neste celular. Se apertar sem querer, abra "Já entregues" e toque em "Desfazer".</p>
+</main>
+<script type="module" src="assets/js/medalhas.js?v=1"></script>
+</body>
+</html>
