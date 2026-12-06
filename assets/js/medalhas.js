@@ -12,6 +12,10 @@ let entregues = {};
 try { entregues = JSON.parse(localStorage.getItem(CHAVE_LS) || '{}'); } catch {}
 const salvar = () => { try { localStorage.setItem(CHAVE_LS, JSON.stringify(entregues)); } catch {} };
 let dados = null, vistos = null;
+// Pedido do Luciano (06/12, 11h33 de Manaus): todos os pódios encerrados até este momento JÁ foram entregues.
+// Daqui em diante só conta o "Entregue" que a pessoa marcar. (false = desfeito à mão)
+const ENTREGUE_ATE = Date.parse('2026-12-06T15:33:11Z');
+const foiEntregue = (k, fim) => entregues[k] === false ? false : !!entregues[k] || (!!fim && Date.parse(fim) <= ENTREGUE_ATE);
 
 async function carregar() {
   const [r1, r2] = await Promise.all([
@@ -56,7 +60,7 @@ function desenhar() {
       ${pessoa('🥇', k.split('|')[2] === 'F' ? 'Campeã · ouro' : 'Campeão · ouro', pod.ouro)}${pessoa('🥈', 'Prata', pod.prata)}${pod.bronzes.map(b => pessoa('🥉', 'Bronze', b)).join('')}
       <button class="ok" data-k="${esc(k)}">${feito ? 'Desfazer (voltar para "entregar")' : '✔ Medalhas entregues'}</button></div>`;
   };
-  const aEntregar = prontos.filter(p => !entregues[p.k]), feitos = prontos.filter(p => entregues[p.k]);
+  const aEntregar = prontos.filter(p => !foiEntregue(p.k, p.fim)), feitos = prontos.filter(p => foiEntregue(p.k, p.fim));
   $('#agora').innerHTML = aEntregar.length ? aEntregar.map(p => card(p, false)).join('') : '<p class="muted">Nenhum pódio esperando agora.</p>';
   $('#nAgora').textContent = aEntregar.length ? `${aEntregar.length} pódio(s)` : '';
   $('#feitos').innerHTML = feitos.map(p => card(p, true)).join('') || '<p class="muted">Nenhum ainda.</p>';
@@ -79,7 +83,7 @@ function desenhar() {
 
   // resumo de medalhas (para controlar o estoque)
   const tot = { o: 0, p: 0, b: 0 }, ent = { o: 0, p: 0, b: 0 };
-  for (const p of prontos) { const e = entregues[p.k]; tot.o++; if (p.pod.prata) tot.p++; tot.b += p.pod.bronzes.length; if (e) { ent.o++; if (p.pod.prata) ent.p++; ent.b += p.pod.bronzes.length; } }
+  for (const p of prontos) { const e = foiEntregue(p.k, p.fim); tot.o++; if (p.pod.prata) tot.p++; tot.b += p.pod.bronzes.length; if (e) { ent.o++; if (p.pod.prata) ent.p++; ent.b += p.pod.bronzes.length; } }
   for (const [k] of diretos) { tot.o++; if (entregues['direto:' + k]) ent.o++; }
   $('#resumo').innerHTML = `<div><b>${ent.o}/${tot.o}</b>🥇 ouros entregues</div><div><b>${ent.p}/${tot.p}</b>🥈 pratas</div><div><b>${ent.b}/${tot.b}</b>🥉 bronzes</div>`;
   vistos = new Set(prontos.map(p => p.k));
@@ -88,7 +92,9 @@ function desenhar() {
 document.addEventListener('click', e => {
   const b = e.target.closest('button.ok'); if (!b) return;
   const k = b.dataset.k;
-  if (entregues[k]) delete entregues[k]; else entregues[k] = new Date().toISOString();
+  const p = k.startsWith('direto:') ? null : dados && Object.values(dados.lutas).filter(l => l.categoria === k).map(l => l.resultado_em ?? '').sort().at(-1);
+  if (foiEntregue(k, p)) entregues[k] = p && Date.parse(p) <= ENTREGUE_ATE ? false : undefined; else entregues[k] = new Date().toISOString();
+  if (entregues[k] === undefined) delete entregues[k];
   salvar(); desenhar();
 });
 
