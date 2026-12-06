@@ -10,7 +10,7 @@ import { cronograma, hhmm } from '../../supabase/functions/_shared/agenda.js?v=2
 let lutas = [], pessoas = {}, horarios = {}, filtro = 'todos', fase = '', ajuste = {};
 // Abertura (pedido do Luciano em 02/12/2026): 2 lutas casadas de apresentação (Brutinhos), uma após a outra,
 // a 1ª às 9h e a 2ª 3 min depois do fim da 1ª. As lutas do campeonato começam 3 min depois da 2ª, nos 2 tatames.
-const ABERTURA = [['Sidney', 'Mikael'], ['Marcos', 'Richard']], MIN_ABERTURA = 3, INTERVALO = 3, NOVE_H = 540;
+const ABERTURA = [['Sidney', 'Mikael'], ['Marcos', 'Richard']], MIN_ABERTURA = 3, INTERVALO = 3, NOVE_H = 600; // o evento começou às 10h (06/12)
 const DIA_EVENTO = '2026-12-06';
 const INICIO_OFICIAL = NOVE_H + ABERTURA.length * (MIN_ABERTURA + INTERVALO);
 const key = l => `${l.categoria}#${l.ref}`;
@@ -131,7 +131,7 @@ function desenhar() {
   $('#abertura').innerHTML = abertura ? `<h2>Abertura <small>lutas casadas de apresentação · Gi / No-Gi</small></h2><ol class="fila">${abertura}</ol>` : '';
   $('#tats').innerHTML = blocos.join('');
   const fim = Math.max(...Object.values(horarios).map(h => h.fim));
-  $('#placar').innerHTML = `<div><b>09:00</b>abertura</div><div><b>${hhmm(INICIO_OFICIAL)}</b>início das lutas do campeonato</div><div><b>${hhmm(fim)}</b>previsão de término</div><div><b>${lutas.length}</b>lutas</div><div><b>2</b>tatames</div>`;
+  $('#placar').innerHTML = `<div><b>${hhmm(NOVE_H)}</b>abertura</div><div><b>${hhmm(INICIO_OFICIAL)}</b>início das lutas do campeonato</div><div><b>${hhmm(fim)}</b>previsão de término</div><div><b>${lutas.length}</b>lutas</div><div><b>2</b>tatames</div>`;
   $('#nada').classList.toggle('oculto', !busca || mostradas > 0);
 }
 
