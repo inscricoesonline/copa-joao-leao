@@ -44,10 +44,29 @@ function desenhar() {
     const id = slot === 1 ? l.a1 : l.a2, p = pessoas[id];
     return `<div class="at${slot === 2 ? ' d' : ''}"><span class="n">${p ? esc(p.nome) + `<span class="a">${esc(p.academia)}</span>` : `<i>${esc(origem(l, slot))}</i>`}</span></div>`;
   };
+  // a luta fecha a categoria? (final / luta única / final do trio) → depois dela tem pódio
+  const fechaCategoria = l => l.papel === 'final' || l.ref === 'L3';
+  const selo = l => fechaCategoria(l)
+    ? '<div class="selo med">🏅 Vale o pódio · premiar logo depois desta luta</div>'
+    : '<div class="selo nao">Não vale medalha agora · o vencedor avança na chave</div>';
   const bloco = (l, cls, rot) => l ? `<div class="luta ${cls}"><div class="rot">${rot}</div>
-    <div class="cat"><b>${esc(etapa(l))}</b> · ${esc(rotuloCategoria(l.categoria))}</div>${atleta(l, 1)}${atleta(l, 2)}</div>` : '';
+    <div class="cat"><b>${esc(etapa(l))}</b> · ${esc(rotuloCategoria(l.categoria))}</div>${atleta(l, 1)}${atleta(l, 2)}${selo(l)}</div>` : '';
   const nomeAc = id => pessoas[id] ? `${esc(pessoas[id].nome)} <small>(${esc(pessoas[id].academia)})</small>` : '';
-  // quadro "Anunciar": último resultado do tatame (fica até sair o próximo); se a categoria acabou, o pódio
+  const nome = id => pessoas[id] ? esc(pessoas[id].nome) : '';
+  // para onde vai cada um depois de uma luta que NÃO fecha a categoria
+  const destinos = l => {
+    const perd = l.vencedor === l.a1 ? l.a2 : l.a1;
+    const prox = ref => lutas.find(x => x.categoria === l.categoria && x.ref === ref);
+    const fv = l.prox_venc_ref && prox(l.prox_venc_ref), fp = l.prox_perd_ref && prox(l.prox_perd_ref);
+    const contra = (f, slot) => { const id = slot === 1 ? f.a2 : f.a1; return id ? nome(id) : esc(origem(f, slot === 1 ? 2 : 1)).toLowerCase(); };
+    const linhas = [];
+    if (fv) linhas.push(`➡️ <b>${nome(l.vencedor)}</b> avança para a <b>${esc(etapa(fv))}</b> (contra ${contra(fv, l.prox_venc_slot)})`);
+    if (fp) linhas.push(`↪️ <b>${nome(perd)}</b> ainda luta: vai para a <b>${esc(etapa(fp))}</b> (contra ${contra(fp, l.prox_perd_slot)})`);
+    else if (l.papel === 'semi' || l.ref === 'L2') linhas.push(`🥉 <b>${nome(perd)}</b> fica com o <b>bronze</b>: recebe a medalha no pódio, quando a categoria terminar`);
+    else linhas.push(`<b>${nome(perd)}</b> foi eliminado(a)`);
+    return linhas.map(x => `<div>${x}</div>`).join('');
+  };
+  // quadro "Anunciar": último resultado do tatame (fica até sair o próximo)
   const anunciar = t => {
     const l = lutas.filter(x => x.tatame === t && x.vencedor && x.resultado_em).sort((a, b) => b.resultado_em.localeCompare(a.resultado_em))[0];
     if (!l) return '';
@@ -56,15 +75,16 @@ function desenhar() {
     const doCat = todas.filter(x => x.categoria === l.categoria);
     const pod = podio({ formato: formatoDe(doCat), lutas: doCat });
     const perd = l.vencedor === l.a1 ? l.a2 : l.a1, v = pessoas[l.vencedor];
-    const segue = !pod && lutas.some(x => x.categoria === l.categoria && !x.vencedor && (x.a1 === l.vencedor || x.a2 === l.vencedor || x.ref === l.prox_venc_ref));
     const min = Math.max(0, Math.round((Date.now() - new Date(l.resultado_em)) / 60000));
     return `<div class="anuncio${novo ? ' novo' : ''}${pod ? ' fim' : ''}">
-      <div class="rot">${pod ? '🏁 Categoria encerrada · anunciar o pódio' : '📣 Anunciar resultado'} <span>${min ? 'há ' + min + ' min' : 'agora'}</span></div>
-      <div class="cat"><b>${esc(etapa(l))}</b> · ${esc(rotuloCategoria(l.categoria))}</div>
+      <div class="faixa">${pod ? '🥇 PREMIAR AGORA · chamar ao pódio' : '⏳ NÃO PREMIAR AINDA · só anunciar o vencedor'}</div>
+      <div class="rot">Resultado · ${esc(etapa(l))} <span>${min ? 'há ' + min + ' min' : 'agora'}</span></div>
+      <div class="cat">${esc(rotuloCategoria(l.categoria))}</div>
       <div class="venc">🏆 ${v ? esc(v.nome) : '—'}<span class="a">${v ? esc(v.academia) : ''}</span></div>
-      <div class="como">venceu ${pessoas[perd] ? esc(pessoas[perd].nome) : ''} por <b>${esc(METODOS[l.metodo] ?? l.metodo ?? '')}</b>${segue ? ' · segue na chave' : ''}</div>
+      <div class="como">venceu ${nome(perd)} por <b>${esc(METODOS[l.metodo] ?? l.metodo ?? '')}</b></div>
       ${pod ? `<div class="pod"><div>🥇 <b>${l.categoria.split('|')[2] === 'F' ? 'Campeã' : 'Campeão'}:</b> ${nomeAc(pod.ouro)}</div>
-        ${pod.prata ? `<div>🥈 <b>Prata:</b> ${nomeAc(pod.prata)}</div>` : ''}${pod.bronzes.map(b => `<div>🥉 <b>Bronze:</b> ${nomeAc(b)}</div>`).join('')}</div>` : ''}
+        ${pod.prata ? `<div>🥈 <b>Prata:</b> ${nomeAc(pod.prata)}</div>` : ''}${pod.bronzes.map(b => `<div>🥉 <b>Bronze:</b> ${nomeAc(b)}</div>`).join('')}</div>`
+        : `<div class="dest">${destinos(l)}</div>`}
     </div>`;
   };
   $('#tats').innerHTML = [1, 2].map(t => {
