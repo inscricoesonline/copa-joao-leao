@@ -70,7 +70,7 @@ function desenhar() {
   // guarda o campo em edição (foco e cursor) para não cortar a digitação ao redesenhar
   const f = document.activeElement, emEdicao = f?.matches?.('#premios input[data-c]')
     ? { p: f.closest('.pr').dataset.p, c: f.dataset.c, i: f.selectionStart, j: f.selectionEnd } : null;
-  $('#premios').innerHTML = premios.map(r => {
+  if (!(admin && editando())) $('#premios').innerHTML = premios.map(r => {
     const mostra = r.inscricao_id && !segurando.has(r.posicao);
     const vazio = !r.premio.trim();
     if (vazio && !admin) return '';
@@ -78,8 +78,8 @@ function desenhar() {
       <span class="num">${r.posicao}º</span>
       <div class="info"><b>${esc(r.premio) || '<i class="muted">prêmio a cadastrar</i>'}</b>${r.patrocinador ? `<span class="pat">Oferecido por <b style="display:inline">${esc(r.patrocinador)}</b></span>` : ''}
         <div class="quem${mostra ? '' : ' vazio'}">${mostra ? `${esc(r.nome)}<small>${esc(r.academia ?? '')}</small>` : (segurando.has(r.posicao) ? 'sorteando…' : 'aguardando sorteio')}</div>
-        ${admin ? `<div class="adm"><input data-c="premio" value="${esc(valorCampo(r, 'premio'))}" placeholder="Prêmio (ex.: Kimono)" autocomplete="off"><input data-c="patrocinador" value="${esc(valorCampo(r, 'patrocinador'))}" placeholder="Patrocinador" autocomplete="off"><span class="salvo" data-s="${r.posicao}"></span>
-          ${r.inscricao_id ? `<div class="bts"><button type="button" data-a="refazer">🔁 Ganhador ausente: sortear de novo</button><button type="button" data-a="limpar">Limpar</button></div>` : ''}</div>` : ''}
+        ${admin ? `<div class="adm"><input data-c="premio" value="${esc(valorCampo(r, 'premio'))}" placeholder="Prêmio (ex.: Kimono)" autocomplete="off"><input data-c="patrocinador" value="${esc(valorCampo(r, 'patrocinador'))}" placeholder="Patrocinador" autocomplete="off">
+          <div class="bts"><button type="button" data-a="salvar" class="salvar">💾 Salvar este prêmio</button>${r.inscricao_id ? `<button type="button" data-a="refazer">🔁 Ganhador ausente: sortear de novo</button><button type="button" data-a="limpar">Limpar</button>` : ''}</div><span class="salvo" data-s="${r.posicao}"></span></div>` : ''}
       </div></li>`;
   }).join('') || '<li class="muted">Os prêmios aparecem aqui assim que a organização cadastrar.</li>';
   if (emEdicao) {
@@ -177,32 +177,36 @@ async function sortear(pos) {
 
 $('#sortear').onclick = () => { const p = proximo(); if (p) sortear(p.posicao); };
 
-// salva sozinho enquanto digita (pausa de 0,8 s) e também ao sair do campo
-const esperas = {};
-async function salvarCampo(pos, c) {
-  const k = pos + '|' + c; clearTimeout(esperas[k]); delete esperas[k];
-  if (!(k in rascunho)) return;
-  const valor = rascunho[k].trim(), aviso = () => $(`#premios .salvo[data-s="${pos}"]`);
-  if (aviso()) aviso().textContent = 'salvando…';
-  const { error } = await supa.from('sorteio').update({ [c]: valor }).eq('posicao', pos);
-  if (error) { if (aviso()) aviso().textContent = '⚠ não salvou, tente de novo'; return; }
-  const r = premios.find(x => x.posicao === pos); if (r) r[c] = valor;
-  if ((rascunho[k] ?? '').trim() === valor) delete rascunho[k];   // não mudou de novo enquanto salvava
-  if (aviso()) aviso().textContent = 'salvo ✓';
+// cadastro: nada é salvo nem redesenhado enquanto digita; só ao tocar em "Salvar este prêmio" (ou Enter)
+const editando = () => Object.keys(rascunho).length > 0 || !!document.activeElement?.matches?.('#premios input[data-c]');
+async function salvarItem(pos) {
+  const li = $(`#premios .pr[data-p="${pos}"]`); if (!li) return;
+  const dados = {}; for (const i of li.querySelectorAll('input[data-c]')) dados[i.dataset.c] = i.value.trim();
+  const aviso = li.querySelector('.salvo'), bt = li.querySelector('[data-a="salvar"]');
+  aviso.textContent = 'salvando…'; bt.disabled = true;
+  const { error } = await supa.from('sorteio').update(dados).eq('posicao', pos);
+  bt.disabled = false;
+  if (error) { aviso.textContent = '⚠ não salvou, tente de novo'; return; }
+  delete rascunho[pos + '|premio']; delete rascunho[pos + '|patrocinador'];
+  document.activeElement?.blur?.();
+  await carregar();   // atualiza a tela uma vez, já com o item salvo
+  const novo = $(`#premios .pr[data-p="${pos}"] .salvo`); if (novo) novo.textContent = 'salvo ✓';
 }
 $('#premios').addEventListener('input', e => {
   const i = e.target.closest('input[data-c]'); if (!i || !admin) return;
-  const pos = +i.closest('.pr').dataset.p, k = pos + '|' + i.dataset.c;
-  rascunho[k] = i.value;
-  clearTimeout(esperas[k]); esperas[k] = setTimeout(() => salvarCampo(pos, i.dataset.c), 800);
+  const li = i.closest('.pr'), pos = +li.dataset.p;
+  rascunho[pos + '|' + i.dataset.c] = i.value;
+  li.querySelector('.salvo').textContent = 'não salvo ainda — toque em Salvar';
 });
-$('#premios').addEventListener('change', e => {
-  const i = e.target.closest('input[data-c]'); if (!i || !admin) return;
-  salvarCampo(+i.closest('.pr').dataset.p, i.dataset.c);
+$('#premios').addEventListener('keydown', e => {
+  const i = e.target.closest('input[data-c]'); if (!i || !admin || e.key !== 'Enter') return;
+  e.preventDefault(); salvarItem(+i.closest('.pr').dataset.p);
 });
+addEventListener('beforeunload', e => { if (admin && Object.keys(rascunho).length) e.preventDefault(); });
 $('#premios').addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]'); if (!b || !admin) return;
   const pos = +b.closest('.pr').dataset.p, r = premios.find(x => x.posicao === pos);
+  if (b.dataset.a === 'salvar') return salvarItem(pos);
   if (b.dataset.a === 'refazer') {
     if (!confirm(`${r.nome} não está presente? Ele(a) sai do sorteio e o ${ordinal(pos)} será sorteado de novo.`)) return;
     ausentes.add(normalizarNome(r.nome)); salvarAusentes();
@@ -253,9 +257,11 @@ $('#sair').onclick = async () => { await supa.auth.signOut(); verAdmin(); };
 
 // ---------- ao vivo ----------
 let marcado = null;
-const atualizar = () => { if (marcado) return; marcado = setTimeout(() => { marcado = null; carregar().catch(() => {}); }, 1200); };
+// quem só assiste recebe o aviso do banco na hora do sorteio; quem está cadastrando não é interrompido
+const atualizar = () => { if (marcado || (admin && editando())) return; marcado = setTimeout(() => { marcado = null; if (!(admin && editando())) carregar().catch(() => {}); }, 1200); };
 supa.channel('placar').on('broadcast', { event: 'sorteio' }, atualizar).subscribe();
-setInterval(() => { if (!document.hidden) carregar().catch(() => {}); }, 15000);
+// reserva só para quem assiste (caso o aviso ao vivo falhe); para a organização não há atualização automática
+setInterval(() => { if (!admin && !document.hidden) carregar().catch(() => {}); }, 60000);
 
 await carregarPessoas();
 await carregar();
