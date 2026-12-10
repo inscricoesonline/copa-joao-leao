@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trocar de categoria · III Copa João Leão</title>
+<meta name="description" content="Atleta que ficou sem adversário: escolha outra categoria para lutar, sem pagar nova inscrição.">
+<link rel="icon" href="assets/img/leao.webp?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tema.css?v=19">
+<style>
+  .cab { padding: 22px 0 6px; }
+  .cab h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); font-style: italic; margin: 0; }
+  .cab h1 .our { color: var(--dourado); }
+  .cab p { color: var(--cinza); margin: 6px 0 0; max-width: 68ch; }
+  .prazo { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 999px; background: var(--preto2); border: 1px solid var(--linha); font-size: .9rem; }
+  .prazo b { color: var(--dourado); }
+  .entrar { display: grid; gap: 10px; max-width: 420px; margin-top: 18px; }
+  .entrar label { font-size: .85rem; color: var(--cinza); display: grid; gap: 4px; }
+  .regras { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 18px 0; }
+  .regras div { background: var(--preto2); border: 1px solid var(--linha); border-radius: 10px; padding: 12px 14px; font-size: .9rem; color: #ddd; }
+  .regras b { display: block; color: var(--dourado); margin-bottom: 2px; }
+  .insc { background: var(--preto2); border: 1px solid var(--linha); border-left: 4px solid var(--vermelho); border-radius: 12px; padding: 16px; margin-top: 16px; }
+  .insc h2 { font-size: 1.5rem; margin: 0; }
+  .insc .atual { color: #ddd; margin: 4px 0 8px; }
+  .insc .tem { color: var(--verde); font-weight: 700; }
+  .ops { display: grid; gap: 10px; margin-top: 10px; }
+  .op { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; background: var(--preto); border: 1px solid var(--linha); border-radius: 10px; padding: 12px; }
+  .op.auto { border-color: rgba(34,197,94,.5); }
+  .op .rot { font-weight: 700; }
+  .op .n { color: var(--cinza); font-size: .82rem; }
+  .op ul { margin: 6px 0 0; padding-left: 18px; color: #f2c14e; font-size: .85rem; }
+  .op .mot { color: var(--cinza); font-size: .8rem; margin-top: 4px; }
+  .op button { white-space: nowrap; }
+  .grupo { margin: 14px 0 4px; font-size: .8rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .grupo.auto { color: var(--verde); }
+  .grupo.apr { color: var(--dourado); }
+  .ped { margin-top: 10px; font-size: .88rem; color: #ddd; border-top: 1px dashed var(--linha); padding-top: 8px; }
+  .ped .selo { margin-right: 6px; }
+  .ped button { margin-left: 8px; }
+  .mini { font: 600 .8rem var(--corpo); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--linha); background: var(--preto3); color: var(--branco); cursor: pointer; }
+  .mini.ouro { background: var(--dourado); color: #111; border-color: transparent; }
+  .mini.verde { background: var(--verde); color: #04130a; border-color: transparent; }
+  dialog { background: var(--preto2); color: var(--branco); border: 1px solid var(--linha); border-radius: 14px; max-width: 520px; width: calc(100% - 24px); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.7); }
+  dialog h3 { color: var(--dourado); margin: 0 0 8px; }
+  dialog ul { padding-left: 18px; color: #f2c14e; }
+  @media (max-width: 560px) { .op { grid-template-columns: 1fr; } }
+  .oculto { display: none !important; }
+</style>
+</head>
+<body>
+<header class="topo"><div class="wrap">
+  <a href="index.html" class="marca-topo"><img src="assets/img/brutus-branco.png" alt="Brutus Jiu-Jitsu Clube" width="68" height="30"></a>
+  <nav><a href="index.html">Início</a><a href="chaves.html">Chaves</a><a href="cronograma.html">Cronograma</a><a href="confrontos.html">Confrontos</a></nav>
+</div></header>
+
+<main class="wrap">
+  <div class="cab">
+    <h1>Trocar de <span class="our">categoria</span></h1>
+    <p>Ficou sozinho na sua categoria? Escolha outra categoria que já tenha atleta para garantir sua luta, <b>sem pagar nova inscrição</b>.</p>
+    <span class="prazo" id="prazo">Carregando…</span>
+  </div>
+
+  <div class="regras">
+    <div><b>✅ Subir é na hora</b>Ir para o peso logo acima, a faixa logo acima, ou (master) lutar com o Adulto: a troca vale na hora.</div>
+    <div><b>⏳ Descer passa pela comissão</b>Peso ou faixa abaixo da sua, pular mais de uma categoria, ou atleta de até 15 anos: vira um pedido que a comissão aprova ou não.</div>
+    <div><b>🔒 Sempre dentro das regras</b>Mesmo sexo e modalidade, faixa permitida para a idade e só categorias com adversário.</div>
+  </div>
+
+  <form class="entrar" id="entrar">
+    <label>CPF do responsável que fez a inscrição <input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" required></label>
+    <label>Data de nascimento do atleta <input id="nasc" type="date" required></label>
+    <button class="btn ouro" type="submit"><span>Ver minhas categorias</span></button>
+    <p class="erro" id="erro"></p>
+  </form>
+
+  <div id="lista"></div>
+  <p class="muted" style="margin:26px 0 40px">Dúvidas? Fale com a organização pelo WhatsApp do campeonato.</p>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<script type="module" src="assets/js/troca.js?v=1"></script>
+</body>
+</html>

@@ -50,6 +50,7 @@
       <button data-aba="controle" aria-pressed="false">Controle e custos</button>
       <button data-aba="acad" aria-pressed="false">Academias</button>
       <button data-aba="cats" aria-pressed="false">Categorias</button>
+      <button data-aba="trocas" aria-pressed="false">Trocas de categoria <span id="tPendN"></span></button>
       <button data-aba="chaves" aria-pressed="false">Chaves e fases</button>
     </div>
 
@@ -108,6 +109,19 @@
       <div class="tabela-wrap"><table id="tCats"></table></div>
     </section>
 
+    <section id="trocas" class="aba oculto" style="padding:0">
+      <div class="card"><h3>Prazo para o atleta sem luta trocar de categoria</h3>
+        <p class="muted">Até o prazo, quem ficou sozinho na categoria entra em <a href="troca.html" target="_blank">troca.html</a> com o CPF do responsável e a data de nascimento do atleta e escolhe uma categoria que já tenha atleta, sem pagar de novo.
+        Subir (peso ou faixa acima, até 1 de cada, ou master indo para adulto) é automático. Descer, pular mais de 1 peso/faixa, ou atleta de até 15 anos vira pedido aqui embaixo para a comissão decidir. Só vale antes de publicar a chave final.</p>
+        <div class="barra"><input type="datetime-local" id="tPrazo" style="max-width:260px"> <button class="mini ouro" id="tPrazoSalvar">Salvar prazo e abrir</button> <button class="mini" id="tPrazoFechar">Fechar agora</button></div>
+        <p id="tPrazoInfo"></p>
+      </div>
+      <h3 style="margin-top:22px;color:var(--dourado)">Pedidos aguardando a comissão</h3>
+      <div class="grid" id="tPend"></div>
+      <h3 style="margin-top:22px;color:var(--dourado)">Histórico de trocas</h3>
+      <div class="tabela-wrap"><table id="tHist"></table></div>
+    </section>
+
     <section id="chaves" class="aba oculto" style="padding:0">
       <div class="grid">
         <div class="card"><h3>1. Fechar inscrições</h3><p>Bloqueia novas inscrições pelo site. Use em 02/12 à noite (o site já bloqueia sozinho após 23:59).</p><button class="mini verm" data-fase="revisao">Fechar inscrições</button> <button class="mini" data-fase="inscricoes">Reabrir</button></div>
@@ -129,6 +143,6 @@
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
-<script type="module" src="assets/js/painel.js?v=13"></script>
+<script type="module" src="assets/js/painel.js?v=14"></script>
 </body>
 </html>

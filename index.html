@@ -33,6 +33,7 @@
     <div>📍 <span>Nova Olinda do Norte – AM</span></div>
   </div>
   <div class="acoes">
+    <a class="btn ouro oculto" href="troca.html" id="btnTroca" style="display:none"><span>🔁 Ficou sem luta? Troque de categoria</span></a>
     <a class="btn ouro" href="sorteio.html"><span>🎁 Sorteio de prêmios · ao vivo</span></a>
     <a class="btn" href="confrontos.html" id="btnInscrever"><span>Ver os confrontos</span></a>
     <a class="btn fantasma" href="cronograma.html"><span>Ver o cronograma</span></a>
@@ -148,6 +149,12 @@ document.getElementById('tabTempos').innerHTML = '<tr><th>Divisão</th><th>Faixa
     return `<tr><td>${d.nome}</td><td>${fx.map(f => NOME_FAIXA[f]).join(', ')}</td><td>${txt}</td></tr>`;
   }).join('');
 if (EVENTO.whatsapp) document.getElementById('contato').innerHTML = `Dúvidas: <a href="https://wa.me/${EVENTO.whatsapp}" target="_blank" rel="noopener">WhatsApp da organização (92) 98475-9059</a>`;
+</script>
+<script type="module">
+  // botão da troca de categoria só aparece enquanto o prazo da direção estiver aberto
+  import { FUNCOES, SUPABASE_ANON_KEY } from './assets/js/config.js';
+  fetch(`${FUNCOES}/troca-categoria`, { headers: { apikey: SUPABASE_ANON_KEY } }).then(r => r.json())
+    .then(j => { if (j.aberto) { const b = document.getElementById('btnTroca'); b.style.display = ''; b.classList.remove('oculto'); } }).catch(() => {});
 </script>
 </body>
 </html>

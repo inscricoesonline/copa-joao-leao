@@ -7,6 +7,7 @@ import { divisaoIdade, faixasPermitidas, pesosDisponiveis, podeAbsoluto, chaveCa
 import { gerarChave } from '../../supabase/functions/_shared/chaveamento.js';
 import { ordemCategoria, distribuirTatames, filaTatame, cronograma } from '../../supabase/functions/_shared/agenda.js?v=2';
 import { medalhasNecessarias, numeroDeLutas, taxaConversao } from '../../supabase/functions/_shared/controle.js';
+import { trocaAberta } from '../../supabase/functions/_shared/troca.js';
 
 $('#cssChave').textContent = CSS_CHAVE;
 const ST = { pendente: 'Aguardando pagamento', confirmada: 'Confirmada', cancelada: 'Cancelada', pago_fora_prazo: 'Pago fora do prazo' };
@@ -59,6 +60,8 @@ async function carregar() {
     supa.from('lutas').select('*'),
     supa.from('trio_espera').select('categoria, inscricao_id'),
   ]);
+  const trc = await supa.from('trocas').select('*, inscricoes(categoria, status, atletas(nome, nascimento, academias(nome)))').order('criado_em', { ascending: false }).limit(500);
+  D.trocas = trc.error ? [] : trc.data;
   const [ped, desp, fun] = await Promise.all([
     supa.from('pedidos').select('id, status, forma, valor, valor_liquido, expira_em, criado_em, responsaveis(nome, whatsapp), inscricoes(atletas(nome))').limit(5000),
     supa.from('despesas').select('*').order('criado_em'),
@@ -68,10 +71,11 @@ async function carregar() {
   D.insc = chk(insc); D.acads = chk(acads); D.cats = chk(cats); D.lutas = chk(lutas);
   D.trio = Object.fromEntries(chk(trio).map(t => [t.categoria, t.inscricao_id]));
   D.fase = chk(cfg).find(c => c.chave === 'fase')?.valor;
+  D.trocaPrazo = chk(cfg).find(c => c.chave === 'troca_prazo')?.valor ?? null;
   // pedido pendente vencido = expirado
   for (const i of D.insc) if (i.status === 'pendente' && i.pedidos?.status === 'pendente' && new Date(i.pedidos.expira_em) < new Date()) i._expirado = true;
   $('#faseAtual').innerHTML = `Fase atual: <span class="selo previa">${esc(FASES[D.fase] ?? D.fase)}</span>`;
-  desenharInsc(); desenharResumo(); desenharAcad(); desenharCats(); desenharTrios(); desenharAjustes(); desenharControle();
+  desenharInsc(); desenharResumo(); desenharAcad(); desenharCats(); desenharTrios(); desenharAjustes(); desenharControle(); desenharTrocas();
 }
 
 // ---------- abas ----------
@@ -517,4 +521,51 @@ $('#tDesp').onclick = async e => {
     if (b.dataset.ddel && confirm('Excluir esta despesa?')) chk(await supa.from('despesas').delete().eq('id', b.dataset.ddel));
     await carregar();
   } catch (er) { erro(er); }
+};
+
+// ---------- trocas de categoria (atleta sem luta escolhe; regras em _shared/troca.js) ----------
+const manausLocal = iso => new Date(iso).toLocaleString('sv-SE', { timeZone: 'America/Manaus' }).slice(0, 16).replace(' ', 'T');
+const quando = iso => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Manaus', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const ST_TROCA = { aplicada: 'Trocou sozinho (subiu)', pendente: 'Aguardando comissão', aprovada: 'Aprovada', negada: 'Negada', cancelada: 'Cancelada pelo atleta' };
+function desenharTrocas() {
+  const aberto = trocaAberta(D.fase, D.trocaPrazo);
+  $('#tPrazo').value = D.trocaPrazo ? manausLocal(D.trocaPrazo) : '';
+  $('#tPrazoInfo').innerHTML = aberto
+    ? `<span class="selo confirmada">Aberto</span> até ${esc(quando(D.trocaPrazo))} (horário de Manaus).`
+    : `<span class="selo cancelada">Fechado</span> ${D.trocaPrazo && ['inscricoes', 'revisao'].includes(D.fase) ? 'o prazo já passou.' : !['inscricoes', 'revisao'].includes(D.fase) ? 'a troca só funciona antes de publicar a chave final.' : 'defina um prazo para abrir.'}`;
+  const cont = {}; for (const i of D.insc) if (i.status === 'confirmada') cont[i.categoria] = (cont[i.categoria] ?? 0) + 1;
+  const pend = (D.trocas ?? []).filter(t => t.status === 'pendente');
+  $('#tPendN').textContent = pend.length ? `(${pend.length})` : '';
+  $('#tPend').innerHTML = pend.map(t => {
+    const a = t.inscricoes?.atletas;
+    return `<div class="card"><h3>${esc(a?.nome)}</h3><p class="muted">${esc(a?.academias?.nome)} · ${esc(a?.nascimento?.split('-').reverse().join('/'))} · pedido em ${esc(quando(t.criado_em))}</p>
+      <p><b>De:</b> ${esc(rotuloCategoria(t.de))}<br><b>Para:</b> ${esc(rotuloCategoria(t.para))} <small class="muted">(hoje com ${cont[t.para] ?? 0} atleta(s))</small></p>
+      <p><b>Por que precisa de aprovação:</b> ${esc((t.motivos ?? []).join('; '))}</p>
+      <p class="muted">${(t.alertas ?? []).map(esc).join('<br>')}</p>
+      <div class="barra"><button class="mini ouro" data-trocaok="${t.id}">Aprovar</button> <button class="mini verm" data-trocano="${t.id}">Negar</button></div></div>`;
+  }).join('') || '<p class="muted">Nenhum pedido aguardando.</p>';
+  const hist = (D.trocas ?? []).filter(t => t.status !== 'pendente').slice(0, 100);
+  $('#tHist').innerHTML = '<tr><th>Quando</th><th>Atleta</th><th>De → Para</th><th>Situação</th></tr>' + hist.map(t => `<tr>
+    <td>${esc(quando(t.decidido_em ?? t.criado_em))}</td><td><b>${esc(t.inscricoes?.atletas?.nome)}</b></td>
+    <td style="white-space:normal;min-width:260px"><small>${esc(rotuloCategoria(t.de))}<br>→ ${esc(rotuloCategoria(t.para))}</small></td>
+    <td><span class="selo ${t.status === 'negada' || t.status === 'cancelada' ? 'cancelada' : 'confirmada'}">${esc(ST_TROCA[t.status])}</span>${t.obs ? `<br><small class="muted">${esc(t.obs)}</small>` : ''}</td></tr>`).join('');
+}
+$('#tPrazoSalvar').onclick = async () => {
+  const v = $('#tPrazo').value; if (!v) return alert('Escolha a data e a hora do prazo.');
+  const iso = `${v}:00-04:00`;
+  if (!confirm(`Abrir a troca de categoria até ${quando(iso)} (horário de Manaus)?`)) return;
+  try { chk(await supa.from('config').upsert({ chave: 'troca_prazo', valor: iso })); await carregar(); } catch (er) { erro(er); }
+};
+$('#tPrazoFechar').onclick = async () => {
+  if (!confirm('Fechar a troca de categoria agora? Pedidos que já estão aguardando continuam aqui para você decidir.')) return;
+  try { chk(await supa.from('config').upsert({ chave: 'troca_prazo', valor: '' })); await carregar(); } catch (er) { erro(er); }
+};
+$('#tPend').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const aprovar = !!b.dataset.trocaok, id = b.dataset.trocaok ?? b.dataset.trocano;
+  const t = D.trocas.find(x => x.id === id);
+  let obs = null;
+  if (aprovar) { if (!confirm(`Aprovar a troca de ${t.inscricoes?.atletas?.nome}?\n\nPara: ${rotuloCategoria(t.para)}`)) return; }
+  else { obs = prompt(`Negar a troca de ${t.inscricoes?.atletas?.nome}. Motivo (o atleta vê esta mensagem):`, ''); if (obs === null) return; }
+  try { chk(await supa.rpc('troca_decidir', { p_id: id, p_aprovar: aprovar, p_obs: obs })); await carregar(); } catch (er) { erro(er); }
 };
