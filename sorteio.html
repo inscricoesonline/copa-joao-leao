@@ -20,7 +20,11 @@
   @media (max-width: 860px) { .palco { position: static; } }
   .palco .qual { font-size: .8rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--dourado); min-height: 1.2em; }
   .palco .premio { font-family: var(--titulo); font-size: clamp(1.4rem, 3.6vw, 2.3rem); line-height: 1.05; margin: 4px 0 0; min-height: 1.1em; }
-  .palco .patro { color: var(--cinza); font-size: .95rem; min-height: 1.2em; }
+  .palco .patro { color: var(--cinza); font-size: .95rem; min-height: 1.2em; display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+  .palco .patro b { color: var(--branco); }
+  .palco .patro .logo { height: 44px; max-width: 160px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px 8px; }
+  .palco .foto img { display: block; margin: 10px auto 6px; max-width: 100%; max-height: 190px; object-fit: contain; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.6); animation: surge .5s ease-out; }
+  @media (max-width: 860px) { .palco .foto img { max-height: 150px; } }
   .roleta { position: relative; margin: 16px auto 8px; height: 210px; max-width: 640px; border-radius: 14px; border: 3px solid var(--dourado); background: linear-gradient(180deg, #000 0%, #151515 22%, #151515 78%, #000 100%); overflow: hidden; box-shadow: 0 0 0 6px rgba(242,181,29,.12), inset 0 0 40px rgba(0,0,0,.9); }
   .roleta::before, .roleta::after { content: ''; position: absolute; left: 0; right: 0; height: 68px; z-index: 2; pointer-events: none; }
   .roleta::before { top: 0; background: linear-gradient(180deg, rgba(0,0,0,.92), transparent); }
@@ -43,10 +47,15 @@
   .contagem { margin-top: 10px; color: var(--cinza); font-size: .85rem; }
   .lista h2 { margin: 2px 0 10px; font-size: 1.5rem; }
   .premios { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .pr { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; background: var(--preto2); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; }
+  .pr { display: grid; grid-template-columns: 44px 58px 1fr; gap: 10px; align-items: center; background: var(--preto2); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; }
   .pr .num { font-family: var(--titulo); font-size: 1.7rem; color: var(--dourado); text-align: center; line-height: 1; }
   .pr .info b { display: block; font-size: 1rem; line-height: 1.2; }
-  .pr .info .pat { color: var(--cinza); font-size: .82rem; }
+  .pr .info .pat { color: var(--cinza); font-size: .82rem; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .pr .mini { width: 58px; height: 58px; object-fit: cover; border-radius: 10px; background: var(--preto3); align-self: start; }
+  .pr .mini.vazia { display: flex; align-items: center; justify-content: center; font-size: 1.6rem; opacity: .35; }
+  .pr .logo { height: 24px; max-width: 90px; object-fit: contain; background: #fff; border-radius: 4px; padding: 1px 4px; }
+  .adm .arq { position: relative; font: 600 .8rem var(--corpo); padding: 6px 10px; border-radius: 8px; border: 1px dashed var(--dourado); color: var(--dourado); cursor: pointer; }
+  .adm .arq input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
   .pr .quem { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--linha); font-family: var(--titulo); font-size: 1.3rem; text-transform: uppercase; line-height: 1.05; color: var(--branco); }
   .pr .quem small { display: block; font-family: var(--corpo); text-transform: none; font-size: .78rem; color: var(--cinza); }
   .pr .quem.vazio { font-family: var(--corpo); font-size: .85rem; text-transform: none; color: #777; }
@@ -84,6 +93,7 @@
 <div class="grade">
   <section class="palco" aria-live="polite">
     <div class="qual" id="qual"></div>
+    <div class="foto" id="pFoto"></div>
     <div class="premio" id="pNome"></div>
     <div class="patro" id="pPatro"></div>
     <div class="roleta" id="roleta">
@@ -111,13 +121,13 @@
       <small id="lErro" class="muted"></small>
     </form>
     <div id="admBox" class="oculto">
-      <p class="muted">Você está como organização: cadastre os prêmios na lista (salva sozinho ao sair do campo) e use o botão Sortear. Desmarque quem não está presente; isso fica salvo neste aparelho.</p>
+      <p class="muted">Você está como organização: cadastre os prêmios na lista (toque em “Salvar este prêmio”; foto e logo salvam ao escolher a imagem) e use o botão Sortear. Desmarque quem não está presente; isso fica salvo neste aparelho.</p>
       <p><b id="nPart"></b> <button type="button" id="todos">Marcar todos</button> <button type="button" id="sair">Sair</button></p>
       <div class="part" id="part"></div>
     </div>
   </details>
 </div>
 
-<script type="module" src="assets/js/sorteio.js?v=3"></script>
+<script type="module" src="assets/js/sorteio.js?v=4"></script>
 </body>
 </html>

@@ -76,9 +76,11 @@ function desenhar() {
     if (vazio && !admin) return '';
     return `<li class="pr${mostra ? ' feito' : ''}${prox && prox.posicao === r.posicao ? ' atual' : ''}" data-p="${r.posicao}">
       <span class="num">${r.posicao}º</span>
-      <div class="info"><b>${esc(r.premio) || '<i class="muted">prêmio a cadastrar</i>'}</b>${r.patrocinador ? `<span class="pat">Oferecido por <b style="display:inline">${esc(r.patrocinador)}</b></span>` : ''}
+      ${urlOk(r.foto_url) ? `<img class="mini" src="${esc(r.foto_url)}" alt="" loading="lazy">` : '<span class="mini vazia">🎁</span>'}
+      <div class="info"><b>${esc(r.premio) || '<i class="muted">prêmio a cadastrar</i>'}</b>${r.patrocinador || urlOk(r.logo_url) ? `<span class="pat">Oferecido por ${urlOk(r.logo_url) ? `<img class="logo" src="${esc(r.logo_url)}" alt="" loading="lazy">` : ''}<b style="display:inline">${esc(r.patrocinador)}</b></span>` : ''}
         <div class="quem${mostra ? '' : ' vazio'}">${mostra ? `${esc(r.nome)}<small>${esc(r.academia ?? '')}</small>` : (segurando.has(r.posicao) ? 'sorteando…' : 'aguardando sorteio')}</div>
         ${admin ? `<div class="adm"><input data-c="premio" value="${esc(valorCampo(r, 'premio'))}" placeholder="Prêmio (ex.: Kimono)" autocomplete="off"><input data-c="patrocinador" value="${esc(valorCampo(r, 'patrocinador'))}" placeholder="Patrocinador" autocomplete="off">
+          <div class="bts imgs"><label class="arq">📷 ${r.foto_url ? 'Trocar foto do brinde' : 'Foto do brinde'}<input type="file" accept="image/*" data-img="foto_url"></label>${r.foto_url ? '<button type="button" data-a="tirar" data-img="foto_url">✕ tirar foto</button>' : ''}<label class="arq">🏷️ ${r.logo_url ? 'Trocar logo' : 'Logo do patrocinador'}<input type="file" accept="image/*" data-img="logo_url"></label>${r.logo_url ? '<button type="button" data-a="tirar" data-img="logo_url">✕ tirar logo</button>' : ''}</div>
           <div class="bts"><button type="button" data-a="salvar" class="salvar">💾 Salvar este prêmio</button>${r.inscricao_id ? `<button type="button" data-a="refazer">🔁 Ganhador ausente: sortear de novo</button><button type="button" data-a="limpar">Limpar</button>` : ''}</div><span class="salvo" data-s="${r.posicao}"></span></div>` : ''}
       </div></li>`;
   }).join('') || '<li class="muted">Os prêmios aparecem aqui assim que a organização cadastrar.</li>';
@@ -96,16 +98,25 @@ function desenhar() {
   if (admin) desenharParticipantes();
 }
 
+// imagens: só links https (vêm do Storage do próprio projeto)
+const urlOk = u => (typeof u === 'string' && u.startsWith('https://')) ? u : '';
+function premioNoPalco(r) {
+  $('#pNome').textContent = r ? r.premio : '';
+  const foto = urlOk(r?.foto_url), logo = urlOk(r?.logo_url);
+  $('#pFoto').innerHTML = foto ? `<img src="${esc(foto)}" alt="${esc(r.premio)}">` : '';
+  $('#pPatro').innerHTML = r?.patrocinador || logo
+    ? `<span>Oferecido por</span>${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(r.patrocinador)}">` : ''}${r.patrocinador ? `<b>${esc(r.patrocinador)}</b>` : ''}` : '';
+}
 function palcoParado(prox) {
   if (prox) {
     $('#qual').textContent = `Próximo: ${ordinal(prox.posicao)}`;
-    $('#pNome').textContent = prox.premio; $('#pPatro').textContent = prox.patrocinador ? `Oferecido por ${prox.patrocinador}` : '';
+    premioNoPalco(prox);
     $('#fita').innerHTML = '<div style="color:var(--dourado);justify-content:center;text-align:center">BOA SORTE!</div>';
   } else if (premios.some(r => r.inscricao_id)) {
-    $('#qual').textContent = 'Sorteio encerrado'; $('#pNome').textContent = 'Parabéns aos ganhadores!'; $('#pPatro').textContent = 'Obrigado aos patrocinadores';
+    $('#qual').textContent = 'Sorteio encerrado'; premioNoPalco(null); $('#pNome').textContent = 'Parabéns aos ganhadores!'; $('#pPatro').textContent = 'Obrigado aos patrocinadores';
     $('#fita').innerHTML = '<div style="color:var(--dourado);justify-content:center;text-align:center">🎉 OBRIGADO! 🎉</div>';
   } else {
-    $('#qual').textContent = 'Em breve'; $('#pNome').textContent = 'Sorteio de prêmios dos patrocinadores'; $('#pPatro').textContent = '';
+    $('#qual').textContent = 'Em breve'; premioNoPalco(null); $('#pNome').textContent = 'Sorteio de prêmios dos patrocinadores';
     $('#fita').innerHTML = '<div style="justify-content:center;text-align:center">?</div>';
   }
   $('#fita').style.transition = 'none'; $('#fita').style.transform = `translateY(-${ALTURA / 2}px)`;
@@ -120,7 +131,7 @@ function animar(r) {
     clearTimeout(exibindo); exibindo = null;
     $('#roleta').classList.add('girando'); $('#sortear').disabled = true;
     $('#qual').textContent = `Sorteando o ${ordinal(r.posicao)}`;
-    $('#pNome').textContent = r.premio; $('#pPatro').textContent = r.patrocinador ? `Oferecido por ${r.patrocinador}` : '';
+    premioNoPalco(r);
     $('#ganhador').innerHTML = '';
     const base = pessoas.length ? pessoas : [{ nome: r.nome, academia: r.academia }];
     let tiras = [];
@@ -202,11 +213,50 @@ $('#premios').addEventListener('keydown', e => {
   const i = e.target.closest('input[data-c]'); if (!i || !admin || e.key !== 'Enter') return;
   e.preventDefault(); salvarItem(+i.closest('.pr').dataset.p);
 });
+const BUCKET = 'sorteio';
+const caminhoDe = url => { const m = String(url || '').match(/\/object\/public\/sorteio\/(.+)$/); return m ? decodeURIComponent(m[1]) : null; };
+const apagarArquivo = url => { const c = caminhoDe(url); if (c) supa.storage.from(BUCKET).remove([c]).catch(() => {}); };
+async function reduzir(arquivo, lado) {
+  const img = await createImageBitmap(arquivo);
+  const f = Math.min(1, lado / Math.max(img.width, img.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.width * f); cv.height = Math.round(img.height * f);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/webp', 0.86));
+  if (blob && blob.type === 'image/webp') return blob;
+  return await new Promise(ok => cv.toBlob(ok, 'image/png'));   // aparelhos sem webp
+}
+$('#premios').addEventListener('change', async e => {
+  const inp = e.target.closest('input[type=file][data-img]'); if (!inp || !admin || !inp.files[0]) return;
+  const li = inp.closest('.pr'), pos = +li.dataset.p, campo = inp.dataset.img, r = premios.find(x => x.posicao === pos);
+  const aviso = li.querySelector('.salvo'); aviso.textContent = 'enviando imagem…';
+  try {
+    const blob = await reduzir(inp.files[0], campo === 'foto_url' ? 1000 : 600);
+    const ext = blob.type === 'image/webp' ? 'webp' : 'png';
+    const caminho = `premio-${pos}-${campo === 'foto_url' ? 'foto' : 'logo'}-${Date.now()}.${ext}`;
+    const up = await supa.storage.from(BUCKET).upload(caminho, blob, { contentType: blob.type, upsert: false, cacheControl: '31536000' });
+    if (up.error) throw up.error;
+    const url = supa.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl;
+    const { error } = await supa.from('sorteio').update({ [campo]: url }).eq('posicao', pos);
+    if (error) { supa.storage.from(BUCKET).remove([caminho]).catch(() => {}); throw error; }
+    apagarArquivo(r?.[campo]);
+    await carregar();
+    const novo = $(`#premios .pr[data-p="${pos}"] .salvo`); if (novo) novo.textContent = 'imagem salva ✓';
+  } catch (err) {
+    aviso.textContent = '⚠ não foi possível enviar a imagem' + (err?.message ? ` (${err.message})` : '');
+  }
+});
 addEventListener('beforeunload', e => { if (admin && Object.keys(rascunho).length) e.preventDefault(); });
 $('#premios').addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]'); if (!b || !admin) return;
   const pos = +b.closest('.pr').dataset.p, r = premios.find(x => x.posicao === pos);
   if (b.dataset.a === 'salvar') return salvarItem(pos);
+  if (b.dataset.a === 'tirar') {
+    if (!confirm(b.dataset.img === 'foto_url' ? 'Tirar a foto do brinde?' : 'Tirar a logo do patrocinador?')) return;
+    const antiga = r[b.dataset.img];
+    const { error } = await supa.from('sorteio').update({ [b.dataset.img]: null }).eq('posicao', pos);
+    if (error) return alert('Não foi possível tirar: ' + error.message);
+    apagarArquivo(antiga); return carregar();
+  }
   if (b.dataset.a === 'refazer') {
     if (!confirm(`${r.nome} não está presente? Ele(a) sai do sorteio e o ${ordinal(pos)} será sorteado de novo.`)) return;
     ausentes.add(normalizarNome(r.nome)); salvarAusentes();
