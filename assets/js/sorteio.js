@@ -61,8 +61,15 @@ const elegiveis = () => {
   return pessoas.filter(p => !ausentes.has(p.k) && !ja.has(p.k));
 };
 
+// o que está sendo digitado e ainda não voltou do banco: 'pos|campo' -> texto
+const rascunho = {};
+const valorCampo = (r, c) => rascunho[r.posicao + '|' + c] ?? r[c];
+
 function desenhar() {
   const prox = proximo();
+  // guarda o campo em edição (foco e cursor) para não cortar a digitação ao redesenhar
+  const f = document.activeElement, emEdicao = f?.matches?.('#premios input[data-c]')
+    ? { p: f.closest('.pr').dataset.p, c: f.dataset.c, i: f.selectionStart, j: f.selectionEnd } : null;
   $('#premios').innerHTML = premios.map(r => {
     const mostra = r.inscricao_id && !segurando.has(r.posicao);
     const vazio = !r.premio.trim();
@@ -71,10 +78,14 @@ function desenhar() {
       <span class="num">${r.posicao}º</span>
       <div class="info"><b>${esc(r.premio) || '<i class="muted">prêmio a cadastrar</i>'}</b>${r.patrocinador ? `<span class="pat">Oferecido por <b style="display:inline">${esc(r.patrocinador)}</b></span>` : ''}
         <div class="quem${mostra ? '' : ' vazio'}">${mostra ? `${esc(r.nome)}<small>${esc(r.academia ?? '')}</small>` : (segurando.has(r.posicao) ? 'sorteando…' : 'aguardando sorteio')}</div>
-        ${admin ? `<div class="adm"><input data-c="premio" value="${esc(r.premio)}" placeholder="Prêmio (ex.: Kimono)"><input data-c="patrocinador" value="${esc(r.patrocinador)}" placeholder="Patrocinador">
+        ${admin ? `<div class="adm"><input data-c="premio" value="${esc(valorCampo(r, 'premio'))}" placeholder="Prêmio (ex.: Kimono)" autocomplete="off"><input data-c="patrocinador" value="${esc(valorCampo(r, 'patrocinador'))}" placeholder="Patrocinador" autocomplete="off"><span class="salvo" data-s="${r.posicao}"></span>
           ${r.inscricao_id ? `<div class="bts"><button type="button" data-a="refazer">🔁 Ganhador ausente: sortear de novo</button><button type="button" data-a="limpar">Limpar</button></div>` : ''}</div>` : ''}
       </div></li>`;
   }).join('') || '<li class="muted">Os prêmios aparecem aqui assim que a organização cadastrar.</li>';
+  if (emEdicao) {
+    const inp = $(`#premios .pr[data-p="${emEdicao.p}"] input[data-c="${emEdicao.c}"]`);
+    if (inp) { inp.focus({ preventScroll: true }); try { inp.setSelectionRange(emEdicao.i, emEdicao.j); } catch {} }
+  }
 
   if (!$('#roleta').classList.contains('girando') && !exibindo) palcoParado(prox);
   const feitos = premios.filter(r => r.inscricao_id).length, total = premios.filter(r => r.premio.trim()).length;
@@ -166,11 +177,28 @@ async function sortear(pos) {
 
 $('#sortear').onclick = () => { const p = proximo(); if (p) sortear(p.posicao); };
 
-$('#premios').addEventListener('change', async e => {
+// salva sozinho enquanto digita (pausa de 0,8 s) e também ao sair do campo
+const esperas = {};
+async function salvarCampo(pos, c) {
+  const k = pos + '|' + c; clearTimeout(esperas[k]); delete esperas[k];
+  if (!(k in rascunho)) return;
+  const valor = rascunho[k].trim(), aviso = () => $(`#premios .salvo[data-s="${pos}"]`);
+  if (aviso()) aviso().textContent = 'salvando…';
+  const { error } = await supa.from('sorteio').update({ [c]: valor }).eq('posicao', pos);
+  if (error) { if (aviso()) aviso().textContent = '⚠ não salvou, tente de novo'; return; }
+  const r = premios.find(x => x.posicao === pos); if (r) r[c] = valor;
+  if ((rascunho[k] ?? '').trim() === valor) delete rascunho[k];   // não mudou de novo enquanto salvava
+  if (aviso()) aviso().textContent = 'salvo ✓';
+}
+$('#premios').addEventListener('input', e => {
   const i = e.target.closest('input[data-c]'); if (!i || !admin) return;
-  const pos = +i.closest('.pr').dataset.p;
-  const { error } = await supa.from('sorteio').update({ [i.dataset.c]: i.value.trim() }).eq('posicao', pos);
-  if (error) alert('Não foi possível salvar: ' + error.message);
+  const pos = +i.closest('.pr').dataset.p, k = pos + '|' + i.dataset.c;
+  rascunho[k] = i.value;
+  clearTimeout(esperas[k]); esperas[k] = setTimeout(() => salvarCampo(pos, i.dataset.c), 800);
+});
+$('#premios').addEventListener('change', e => {
+  const i = e.target.closest('input[data-c]'); if (!i || !admin) return;
+  salvarCampo(+i.closest('.pr').dataset.p, i.dataset.c);
 });
 $('#premios').addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]'); if (!b || !admin) return;
@@ -191,7 +219,9 @@ $('#premios').addEventListener('click', async e => {
 function desenharParticipantes() {
   const n = pessoas.filter(p => !ausentes.has(p.k)).length;
   $('#nPart').textContent = `${n} de ${pessoas.length} atletas marcados como presentes`;
+  const rolagem = $('#part').scrollTop;
   $('#part').innerHTML = pessoas.map(p => `<label><input type="checkbox" data-k="${esc(p.k)}" ${ausentes.has(p.k) ? '' : 'checked'}> ${esc(p.nome)} <small>${p.direto ? '(campeão direto, não lutou)' : esc(p.academia ?? '')}</small></label>`).join('');
+  $('#part').scrollTop = rolagem;
 }
 $('#part').addEventListener('change', e => {
   const c = e.target.closest('input[data-k]'); if (!c) return;
