@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteio de Prêmios · III Copa João Leão</title>
+<meta name="description" content="Sorteio de prêmios dos patrocinadores entre os atletas da III Copa João Leão de Jiu-Jitsu.">
+<link rel="icon" href="assets/img/leao.webp?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tema.css?v=19">
+<style>
+  body { overflow-x: hidden; }
+  .cab { text-align: center; padding: 18px 12px 4px; }
+  .cab h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.6rem); font-style: italic; line-height: 1; }
+  .cab h1 .ouro { color: var(--dourado); }
+  .cab p { margin: 6px 0 0; color: var(--cinza); }
+  .grade { display: grid; gap: 18px; padding: 14px; max-width: 1280px; margin: 0 auto; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 860px) { .grade { grid-template-columns: 1fr; } }
+  .palco { position: sticky; top: 10px; background: radial-gradient(ellipse at 50% 0%, rgba(242,181,29,.18), transparent 60%), var(--preto2); border: 1px solid var(--linha); border-radius: 18px; padding: 18px; text-align: center; overflow: hidden; }
+  @media (max-width: 860px) { .palco { position: static; } }
+  .palco .qual { font-size: .8rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--dourado); min-height: 1.2em; }
+  .palco .premio { font-family: var(--titulo); font-size: clamp(1.4rem, 3.6vw, 2.3rem); line-height: 1.05; margin: 4px 0 0; min-height: 1.1em; }
+  .palco .patro { color: var(--cinza); font-size: .95rem; min-height: 1.2em; }
+  .roleta { position: relative; margin: 16px auto 8px; height: 210px; max-width: 640px; border-radius: 14px; border: 3px solid var(--dourado); background: linear-gradient(180deg, #000 0%, #151515 22%, #151515 78%, #000 100%); overflow: hidden; box-shadow: 0 0 0 6px rgba(242,181,29,.12), inset 0 0 40px rgba(0,0,0,.9); }
+  .roleta::before, .roleta::after { content: ''; position: absolute; left: 0; right: 0; height: 68px; z-index: 2; pointer-events: none; }
+  .roleta::before { top: 0; background: linear-gradient(180deg, rgba(0,0,0,.92), transparent); }
+  .roleta::after { bottom: 0; background: linear-gradient(0deg, rgba(0,0,0,.92), transparent); }
+  .roleta .marca { position: absolute; left: 0; right: 0; top: 50%; height: 74px; transform: translateY(-50%); border-top: 2px solid var(--vermelho); border-bottom: 2px solid var(--vermelho); background: rgba(215,20,26,.10); z-index: 1; }
+  .roleta .seta { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 0; height: 0; border-top: 16px solid transparent; border-bottom: 16px solid transparent; }
+  .roleta .seta.e { left: 0; border-left: 22px solid var(--vermelho); }
+  .roleta .seta.d { right: 0; border-right: 22px solid var(--vermelho); }
+  .fita { position: absolute; left: 0; right: 0; top: 50%; will-change: transform; }
+  .fita div { height: 70px; display: flex; flex-direction: column; justify-content: center; padding: 0 40px; font-family: var(--titulo); font-size: clamp(1.25rem, 3.6vw, 2.1rem); text-transform: uppercase; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ddd; }
+  .fita div small { font-family: var(--corpo); font-size: .8rem; color: var(--cinza); text-transform: none; margin-top: 4px; }
+  .girando .fita { filter: blur(.6px); }
+  .ganhador { min-height: 92px; margin-top: 10px; }
+  .ganhador .tag { font-size: .8rem; font-weight: 800; letter-spacing: .16em; color: var(--verde); text-transform: uppercase; }
+  .ganhador .nome { font-family: var(--titulo); font-size: clamp(1.8rem, 5vw, 3rem); color: var(--dourado); line-height: 1.05; text-transform: uppercase; animation: surge .6s ease-out; }
+  .ganhador .acad { color: var(--cinza); }
+  @keyframes surge { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .btn-sortear { margin-top: 10px; font: 800 1.15rem var(--corpo); letter-spacing: .04em; padding: 14px 28px; border-radius: 999px; border: 0; cursor: pointer; background: linear-gradient(180deg, #ff3b3b, var(--vermelho)); color: #fff; box-shadow: 0 6px 0 var(--vermelho2); }
+  .btn-sortear:disabled { opacity: .45; cursor: default; }
+  .contagem { margin-top: 10px; color: var(--cinza); font-size: .85rem; }
+  .lista h2 { margin: 2px 0 10px; font-size: 1.5rem; }
+  .premios { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .pr { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; background: var(--preto2); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; }
+  .pr .num { font-family: var(--titulo); font-size: 1.7rem; color: var(--dourado); text-align: center; line-height: 1; }
+  .pr .info b { display: block; font-size: 1rem; line-height: 1.2; }
+  .pr .info .pat { color: var(--cinza); font-size: .82rem; }
+  .pr .quem { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--linha); font-family: var(--titulo); font-size: 1.3rem; text-transform: uppercase; line-height: 1.05; color: var(--branco); }
+  .pr .quem small { display: block; font-family: var(--corpo); text-transform: none; font-size: .78rem; color: var(--cinza); }
+  .pr .quem.vazio { font-family: var(--corpo); font-size: .85rem; text-transform: none; color: #777; }
+  .pr.feito { border-color: rgba(242,181,29,.55); background: linear-gradient(90deg, rgba(242,181,29,.12), var(--preto2) 60%); }
+  .pr.feito .quem::before { content: '🎉 '; }
+  .pr.atual { outline: 2px solid var(--vermelho); }
+  .pr.novo { animation: brilho 1.2s ease-in-out 3; }
+  @keyframes brilho { 50% { box-shadow: 0 0 0 4px rgba(242,181,29,.6); } }
+  .adm { display: grid; gap: 6px; margin-top: 6px; }
+  .adm input { margin: 0; padding: 7px 10px; font-size: .9rem; }
+  .adm .bts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .adm button, .org button { font: 600 .8rem var(--corpo); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--linha); background: var(--preto3); color: var(--branco); cursor: pointer; }
+  .org { max-width: 1280px; margin: 10px auto 40px; padding: 0 14px; }
+  .org details { background: var(--preto2); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 14px; }
+  .org summary { cursor: pointer; font-weight: 700; }
+  .org form { display: grid; gap: 8px; max-width: 360px; margin-top: 10px; }
+  .part { columns: 2 260px; margin-top: 10px; font-size: .88rem; }
+  .part label { display: flex; gap: 6px; align-items: center; break-inside: avoid; padding: 2px 0; }
+  .part label small { color: var(--cinza); }
+  .oculto { display: none !important; }
+  #confete { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  .vivo { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<canvas id="confete"></canvas>
+<div class="cab">
+  <img src="assets/img/brutus-branco.png" alt="Brutus" width="90" height="40">
+  <h1>Sorteio de <span class="ouro">Prêmios</span></h1>
+  <p>III Copa João Leão de Jiu-Jitsu · entre os atletas que compareceram · <span class="vivo"></span>ao vivo</p>
+</div>
+
+<div class="grade">
+  <section class="palco" aria-live="polite">
+    <div class="qual" id="qual"></div>
+    <div class="premio" id="pNome"></div>
+    <div class="patro" id="pPatro"></div>
+    <div class="roleta" id="roleta">
+      <div class="marca"></div><span class="seta e"></span><span class="seta d"></span>
+      <div class="fita" id="fita"></div>
+    </div>
+    <div class="ganhador" id="ganhador"></div>
+    <button class="btn-sortear oculto" id="sortear" type="button">🎰 Sortear</button>
+    <div class="contagem" id="contagem"></div>
+  </section>
+
+  <section class="lista">
+    <h2>Prêmios</h2>
+    <ol class="premios" id="premios"></ol>
+  </section>
+</div>
+
+<div class="org">
+  <details id="orgBox">
+    <summary id="orgTit">Organização</summary>
+    <form id="login">
+      <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username" required>
+      <input id="lSenha" type="password" placeholder="Senha" autocomplete="current-password" required>
+      <button type="submit">Entrar</button>
+      <small id="lErro" class="muted"></small>
+    </form>
+    <div id="admBox" class="oculto">
+      <p class="muted">Você está como organização: cadastre os prêmios na lista (salva sozinho ao sair do campo) e use o botão Sortear. Desmarque quem não está presente; isso fica salvo neste aparelho.</p>
+      <p><b id="nPart"></b> <button type="button" id="todos">Marcar todos</button> <button type="button" id="sair">Sair</button></p>
+      <div class="part" id="part"></div>
+    </div>
+  </details>
+</div>
+
+<script type="module" src="assets/js/sorteio.js?v=1"></script>
+</body>
+</html>
